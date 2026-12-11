@@ -1,0 +1,4763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Manga World — HopWeb &amp; Supabase Ready</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    body.theme-glass {
+      --bg: #eef2ff;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-soft: rgba(241, 245, 249, 0.85);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #4f46e5;
+      --primary-soft: #e0e7ff;
+      --border: rgba(99, 102, 241, 0.22);
+    }
+
+    body.theme-dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-soft: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --border: #1f2937;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    body.theme-neon {
+      --bg: #090514;
+      --surface: #130b29;
+      --surface-soft: #1e123d;
+      --text: #f5f3ff;
+      --text-muted: #a78bfa;
+      --primary: #ec4899;
+      --primary-soft: rgba(236, 72, 153, 0.18);
+      --border: #311d63;
+      --shadow: 0 6px 22px rgba(236, 72, 153, 0.18);
+    }
+
+    body.theme-paper {
+      --bg: #f5efe6;
+      --surface: #fffdf9;
+      --surface-soft: #efe7da;
+      --text: #292524;
+      --text-muted: #78716c;
+      --primary: #b45309;
+      --primary-soft: #fef3c7;
+      --border: #e7dccb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Locked Top Header */
+    #mainHeader {
+      flex-shrink: 0;
+      height: 58px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 100;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-btn.show {
+      display: inline-flex;
+    }
+
+    #headerTitle {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .notif-badge.show {
+      display: flex;
+    }
+
+    /* Independent Scroll Body */
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 14px 104px;
+      scroll-behavior: smooth;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* Locked Bottom Navigation Bar */
+    #bottomNav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) translateZ(0);
+      width: 100%;
+      max-width: 480px;
+      height: 64px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 9999;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    #bottomNav.hidden {
+      display: none !important;
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 100%;
+      min-height: 44px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: manipulation;
+      font-family: inherit;
+    }
+
+    .nav-btn * {
+      pointer-events: none;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .nav-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* 3-Stage 3D Book-Opening Intro Overlay */
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20000;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      perspective: 1400px;
+      transition: opacity 0.45s ease;
+    }
+
+    #introOverlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .intro-rows {
+      position: absolute;
+      inset: -20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0.42;
+      transform: rotate(-8deg) scale(1.08);
+      pointer-events: none;
+    }
+
+    .intro-row {
+      display: flex;
+      gap: 12px;
+      width: max-content;
+    }
+
+    .intro-row.r1 { animation: slideRowLeft 8s linear infinite; }
+    .intro-row.r2 { animation: slideRowRight 9s linear infinite; }
+    .intro-row.r3 { animation: slideRowLeft 7.5s linear infinite; }
+
+    @keyframes slideRowLeft {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-320px); }
+    }
+    @keyframes slideRowRight {
+      0% { transform: translateX(-320px); }
+      100% { transform: translateX(0); }
+    }
+
+    .mini-manga-tile {
+      width: 82px;
+      height: 118px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .book-stage {
+      position: relative;
+      width: 224px;
+      height: 306px;
+      transform-style: preserve-3d;
+      transform: scale(0.76);
+      opacity: 0;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    .book-stage.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .book-stage.zoom-in {
+      transform: scale(2.35);
+      opacity: 0;
+    }
+
+    .book-inside-page {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      border-radius: 8px 14px 14px 8px;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      border: 1px solid #e2e8f0;
+    }
+
+    .book-cover {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px 14px 14px 8px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 60%, #0f172a 100%);
+      color: #fff;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      transition: transform 1.15s cubic-bezier(0.32, 0.72, 0, 1);
+      backface-visibility: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      border-left: 8px solid #0f172a;
+    }
+
+    .book-stage.open-cover .book-cover {
+      transform: rotateY(-165deg);
+    }
+
+    .intro-skip-hint {
+      position: absolute;
+      bottom: 24px;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 12px;
+      background: rgba(15, 23, 42, 0.68);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Common Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input-field, .select-field, .textarea-field {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .input-field:focus, .select-field:focus, .textarea-field:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .pass-wrap {
+      position: relative;
+    }
+
+    .pass-wrap .input-field {
+      padding-right: 42px;
+    }
+
+    .pass-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .btn-warn {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .btn-sm {
+      width: auto;
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    .btn-xs {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    .sb-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .sb-status-pill.connected {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .sb-status-pill.local {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Multi-photo staging strip */
+    .staged-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 2px 4px;
+      margin-top: 6px;
+    }
+
+    .staged-thumb-box {
+      position: relative;
+      width: 64px;
+      height: 86px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1.5px solid var(--primary);
+      background: #0f172a;
+    }
+
+    .staged-thumb-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .staged-pg-num {
+      position: absolute;
+      bottom: 2px;
+      left: 3px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .staged-rm-btn {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(220, 38, 38, 0.92);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-alert {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .auth-alert.show {
+      display: block;
+    }
+
+    .auth-alert.ban-box {
+      background: #fef2f2;
+      border: 1.5px solid #ef4444;
+      color: #991b1b;
+    }
+
+    .auth-alert.del-box {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+    }
+
+    .auth-switch-link {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Search Bar */
+    #searchBarWrap {
+      display: none;
+      margin-bottom: 12px;
+    }
+
+    #searchBarWrap.show {
+      display: block;
+    }
+
+    /* Category Chips ABOVE Trending */
+    .cat-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+
+    .cat-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cat-chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Auto-Sliding Trending Banner */
+    .trending-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .trending-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      border-radius: 12px;
+    }
+
+    .trending-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .trending-slide {
+      min-width: 100%;
+      max-width: 100%;
+      scroll-snap-align: start;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .trending-cover {
+      width: 74px;
+      height: 104px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #334155;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .trending-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trending-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(251, 191, 36, 0.2);
+      color: #fbbf24;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 5px;
+    }
+
+    .trending-title {
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .trending-meta {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .dots-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .dot-ind {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      transition: width 0.2s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dot-ind.active {
+      width: 18px;
+      background: var(--primary);
+    }
+
+    /* Coming Soon Full-Width Cards */
+    .cs-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .cs-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+
+    .cs-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cs-card {
+      min-width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      scroll-snap-align: start;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .cs-poster {
+      width: 78px;
+      height: 110px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #1e293b;
+    }
+
+    .cs-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cs-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cs-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cs-timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .cs-timer-pill {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .cs-wait-txt {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .cs-remind-btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .cs-remind-btn.reminded {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Continue Reading Banner */
+    .continue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .continue-thumb {
+      width: 44px;
+      height: 60px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* 2-Column Manga Grid */
+    .manga-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .manga-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .manga-cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: var(--surface-soft);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .manga-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .manga-cat-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .card-dots-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+    }
+
+    .dots-menu {
+      position: absolute;
+      top: 38px;
+      right: 6px;
+      min-width: 156px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
+      z-index: 30;
+      display: none;
+      overflow: hidden;
+    }
+
+    .dots-menu.open {
+      display: block;
+    }
+
+    .dots-menu.left-edge {
+      right: auto;
+      left: 6px;
+    }
+
+    .dots-menu-item {
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dots-menu-item:hover {
+      background: var(--surface-soft);
+    }
+
+    .manga-body {
+      padding: 9px 10px 10px;
+      cursor: pointer;
+    }
+
+    .manga-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 3px;
+    }
+
+    .manga-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    /* Manga Detail Screen */
+    .detail-hero {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .detail-cover {
+      width: 104px;
+      height: 146px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .creator-link {
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-avatar-img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--primary);
+      flex-shrink: 0;
+    }
+
+    .verified-tick {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .chapter-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    /* Dark Charcoal Reader Screen */
+    .reader-box {
+      background: #111827;
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .reader-page-img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 8px;
+      background: #1f2937;
+    }
+
+    .reader-page-caption {
+      text-align: right;
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .guest-lock-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px 16px;
+      text-align: center;
+      color: #f8fafc;
+      margin-top: 8px;
+    }
+
+    /* Minimal Icon-Only Like & Comment Bar */
+    .reader-engage-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .engage-icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 6px 14px;
+      border-radius: 10px;
+    }
+
+    .engage-icon-btn:active {
+      background: var(--surface-soft);
+    }
+
+    .engage-emoji {
+      font-size: 22px;
+      line-height: 1;
+      transition: transform 0.18s ease;
+    }
+
+    .engage-emoji.pop {
+      transform: scale(1.3);
+    }
+
+    /* Profile & Avatar Photo Upload */
+    .profile-avatar-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 10px;
+    }
+
+    .profile-avatar {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 2.5px solid var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 800;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-cam-badge {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      border: 2px solid var(--surface);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .avatar-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .profile-email {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat-tile {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .stat-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .creator-pill {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .theme-accordion-btn {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .theme-options {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .theme-options.open {
+      display: grid;
+    }
+
+    .theme-opt {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .theme-opt.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .sql-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 170px;
+      overflow-y: auto;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Modals & Dropdowns */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 15000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 85dvh;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 20px 20px 0 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 8px;
+    }
+
+    #notifDropdown {
+      position: fixed;
+      top: 62px;
+      right: 12px;
+      width: calc(100% - 24px);
+      max-width: 360px;
+      max-height: 360px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+      padding: 12px;
+      z-index: 12000;
+      display: none;
+    }
+
+    #notifDropdown.open {
+      display: block;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 25000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3-Stage 3D Book-Opening Intro -->
+  <div id="introOverlay" onclick="finishBookIntro(true)">
+    <div class="intro-rows">
+      <div class="intro-row r1">
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6)"><span>VOL 1</span><span>Dragon King</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#7f1d1d,#ef4444)"><span>VOL 2</span><span>Shadow Blade</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#312e81,#8b5cf6)"><span>VOL 3</span><span>Eclipse</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#064e3b,#10b981)"><span>VOL 4</span><span>Cyber Ronin</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#78350f,#f59e0b)"><span>VOL 5</span><span>Astral</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6)"><span>VOL 1</span><span>Dragon King</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#7f1d1d,#ef4444)"><span>VOL 2</span><span>Shadow Blade</span></div>
+      </div>
+      <div class="intro-row r2">
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#581c87,#ec4899)"><span>NEW</span><span>Tokyo Star</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#0f172a,#38bdf8)"><span>TOP</span><span>Blue Soul</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#7c2d12,#fb923c)"><span>HOT</span><span>Fire Fist</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#14532d,#4ade80)"><span>CH 12</span><span>Jade Fox</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#1e1b4b,#6366f1)"><span>VIP</span><span>Nightfall</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#581c87,#ec4899)"><span>NEW</span><span>Tokyo Star</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#0f172a,#38bdf8)"><span>TOP</span><span>Blue Soul</span></div>
+      </div>
+      <div class="intro-row r3">
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#831843,#f43f5e)"><span>ARC 1</span><span>Crimson</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#134e4a,#2dd4bf)"><span>ARC 2</span><span>Spirit</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#1e3a8a,#60a5fa)"><span>ARC 3</span><span>Skyward</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#4c1d95,#a855f7)"><span>ARC 4</span><span>Phantom</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#713f12,#eab308)"><span>ARC 5</span><span>Golden</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#831843,#f43f5e)"><span>ARC 1</span><span>Crimson</span></div>
+        <div class="mini-manga-tile" style="background:linear-gradient(135deg,#134e4a,#2dd4bf)"><span>ARC 2</span><span>Spirit</span></div>
+      </div>
+    </div>
+
+    <div id="introBookStage" class="book-stage">
+      <div class="book-inside-page">
+        <div style="font-size:28px;margin-bottom:6px;">📖</div>
+        <div style="font-size:15px;font-weight:800;color:#0f172a;">Manga World</div>
+        <div style="font-size:11px;color:#64748b;margin:4px 0 12px;">Login • Sign Up • Read Free</div>
+        <div style="width:100%;height:26px;background:#f1f5f9;border-radius:7px;margin-bottom:7px;"></div>
+        <div style="width:100%;height:26px;background:#f1f5f9;border-radius:7px;margin-bottom:10px;"></div>
+        <div style="width:100%;height:28px;background:#2563eb;border-radius:7px;"></div>
+      </div>
+      <div class="book-cover">
+        <div style="font-size:10px;letter-spacing:1.5px;font-weight:700;opacity:0.85;">COLLECTOR'S EDITION</div>
+        <div>
+          <div style="font-size:22px;font-weight:900;line-height:1.15;">MANGA<br>WORLD</div>
+          <div style="margin-top:8px;display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:10px;font-weight:700;">VOLUME 01</div>
+        </div>
+        <div style="font-size:11px;opacity:0.85;">Tap anywhere to enter →</div>
+      </div>
+    </div>
+
+    <div class="intro-skip-hint">Tap to Skip</div>
+  </div>
+
+  <script>
+    (function() {
+      var done = false;
+      window.finishBookIntro = function() {
+        if (done) return;
+        done = true;
+        var ov = document.getElementById('introOverlay');
+        if (ov) {
+          ov.classList.add('fade-out');
+          ov.style.pointerEvents = 'none';
+          setTimeout(function() {
+            if (ov) ov.style.display = 'none';
+          }, 420);
+        }
+      };
+      var stage = document.getElementById('introBookStage');
+      setTimeout(function() { if (stage && !done) stage.classList.add('show'); }, 180);
+      setTimeout(function() { if (stage && !done) stage.classList.add('open-cover'); }, 950);
+      setTimeout(function() { if (stage && !done) stage.classList.add('zoom-in'); }, 2250);
+      setTimeout(function() { window.finishBookIntro(); }, 2700);
+      setTimeout(function() { window.finishBookIntro(); }, 3300);
+    })();
+  </script>
+
+  <div class="app">
+    <!-- Locked Top Header -->
+    <header id="mainHeader">
+      <div class="header-left">
+        <button id="headerBackBtn" class="back-btn" onclick="goBack()">←</button>
+        <div id="headerTitle">Manga World</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-circle-btn" onclick="toggleSearchBar()" title="Search">🔍</button>
+        <button class="icon-circle-btn" onclick="toggleNotifDropdown(event)" title="Notifications">
+          🔔
+          <span id="notifBadge" class="notif-badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Notification Dropdown -->
+    <div id="notifDropdown">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <strong style="font-size:14px;">🔔 Notifications</strong>
+        <button class="btn btn-soft btn-sm" onclick="markAllNotifsRead()">Clear All</button>
+      </div>
+      <div id="notifList"></div>
+    </div>
+
+    <!-- Scrollable Screen Area -->
+    <main id="appScroll" class="app-scroll">
+
+      <!-- AUTH SCREEN -->
+      <section id="auth" class="screen">
+        <div class="card" style="margin-top:8px;">
+          <h2 id="authHeading" style="font-size:21px;font-weight:800;margin-bottom:6px;">Create Account (Sign Up)</h2>
+          <p id="authSubtext" style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
+            Create a new account to upload your manga and unlock all pages.
+          </p>
+
+          <div id="authAlert" class="auth-alert"></div>
+
+          <div class="input-group">
+            <label class="input-label">Email or Owner ID</label>
+            <input id="authEmail" class="input-field" type="text" placeholder="example@gmail.com" autocomplete="username" />
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Password</label>
+            <div class="pass-wrap">
+              <input id="authPassword" class="input-field" type="password" placeholder="••••••" autocomplete="current-password" />
+              <button type="button" class="pass-toggle" onclick="togglePasswordVisibility('authPassword', this)">👁️</button>
+            </div>
+          </div>
+
+          <button id="authSubmitBtn" class="btn btn-primary" onclick="handleAuthSubmit()">Sign Up</button>
+
+          <div id="authSwitchText" class="auth-switch-link" onclick="toggleAuthMode()">
+            Already have an account? Login
+          </div>
+
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <button class="btn btn-outline" onclick="continueAsGuest()">
+              Continue as Guest (Read Free)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HOME SCREEN -->
+      <section id="home" class="screen">
+        <div id="searchBarWrap">
+          <input id="searchInput" class="input-field" type="search" placeholder="Search manga title, category, or @creator..." oninput="renderHome()" />
+        </div>
+
+        <!-- Category Chips ABOVE Trending -->
+        <div id="categoryChips" class="cat-strip"></div>
+
+        <!-- Auto-Sliding Trending Banner -->
+        <div id="trendingWrap" class="trending-wrap">
+          <div class="section-title" style="margin-bottom:8px;">
+            <span>🔥 Trending Manga</span>
+            <span style="font-size:11px;color:var(--text-muted);font-weight:600;">Auto-Slide</span>
+          </div>
+          <div id="trendingTrack" class="trending-track"></div>
+          <div id="trendingDots" class="dots-row"></div>
+        </div>
+
+        <!-- Coming Soon Banner & Full-Width Cards -->
+        <div id="comingSoonWrap" class="cs-wrap">
+          <div class="section-title" style="margin-bottom:8px;">
+            <span>⏳ Coming Soon</span>
+            <span id="csCountBadge" style="font-size:11px;background:var(--primary-soft);color:var(--primary);padding:3px 9px;border-radius:999px;font-weight:700;">0 Upcoming</span>
+          </div>
+          <div id="csTrack" class="cs-track"></div>
+          <div id="csDots" class="dots-row"></div>
+        </div>
+
+        <!-- Continue Reading -->
+        <div id="continueReadingWrap"></div>
+
+        <!-- All Manga Header + Sort -->
+        <div class="section-title">
+          <span>All Manga</span>
+          <select id="sortSelect" class="select-field" style="width:auto;padding:6px 10px;font-size:12px;font-weight:700;" onchange="renderHome()">
+            <option value="popular">🔥 Popular</option>
+            <option value="latest">🆕 Latest</option>
+            <option value="liked">❤️ Most Liked</option>
+          </select>
+        </div>
+
+        <div id="mangaGrid" class="manga-grid"></div>
+      </section>
+
+      <!-- MANGA DETAIL SCREEN -->
+      <section id="detail" class="screen">
+        <div id="detailContent"></div>
+      </section>
+
+      <!-- READER SCREEN -->
+      <section id="reader" class="screen">
+        <div id="readerContent"></div>
+      </section>
+
+      <!-- CREATOR PUBLIC PROFILE SCREEN -->
+      <section id="creatorProfile" class="screen">
+        <div id="creatorProfileContent"></div>
+      </section>
+
+      <!-- SAVED SCREEN -->
+      <section id="saved" class="screen">
+        <div id="savedContent"></div>
+      </section>
+
+      <!-- ADD MANGA SCREEN -->
+      <section id="add" class="screen">
+        <div id="addContent"></div>
+      </section>
+
+      <!-- PROFILE SCREEN -->
+      <section id="profile" class="screen">
+        <div id="profileContent"></div>
+      </section>
+
+    </main>
+
+    <!-- Hidden File Input for User Profile Photo -->
+    <input id="profileAvatarFileInput" type="file" accept="image/*" style="display:none;" onchange="handleProfilePhotoUpload(this)" />
+
+    <!-- Locked Bottom Navigation Bar -->
+    <nav id="bottomNav">
+      <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-btn" data-tab="saved" onclick="switchTab('saved')">
+        <span class="nav-icon">🔖</span>
+        <span class="nav-label">Saved</span>
+      </button>
+      <button class="nav-btn" data-tab="add" onclick="switchTab('add')">
+        <span class="nav-icon">➕</span>
+        <span class="nav-label">Add</span>
+      </button>
+      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile')">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label">Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Chapter Comment Popup Modal -->
+  <div id="chapterCommentModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('chapterCommentModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong id="commentModalTitle" style="font-size:15px;">💬 Comments</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('chapterCommentModal')">✕</button>
+      </div>
+      <div id="commentModalList" class="modal-body"></div>
+      <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--border);flex-shrink:0;">
+        <input id="commentModalInput" class="input-field" type="text" placeholder="Write your comment on this chapter..." />
+        <button class="btn btn-primary btn-sm" style="padding:0 16px;" onclick="submitChapterComment()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Followers / Following Modal -->
+  <div id="followModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('followModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong id="followModalTitle" style="font-size:15px;">Following</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('followModal')">✕</button>
+      </div>
+      <div id="followModalList" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- My Mangas Management Modal -->
+  <div id="myMangasModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('myMangasModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;">📚 My Uploaded Manga</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('myMangasModal')">✕</button>
+      </div>
+      <div id="myMangasModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Edit Manga Modal -->
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('editModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;">✏️ Edit Manga</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('editModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editMangaId" />
+        <div class="input-group">
+          <label class="input-label">Manga Title</label>
+          <input id="editMangaTitle" class="input-field" type="text" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Category</label>
+          <select id="editMangaCategory" class="select-field"></select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Synopsis</label>
+          <textarea id="editMangaSynopsis" class="textarea-field" rows="3"></textarea>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Choose New Cover Image (Optional)</label>
+          <input id="editMangaCoverFile" class="input-field" type="file" accept="image/*" />
+        </div>
+        <button class="btn btn-primary" onclick="saveEditedManga()">💾 Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Manga Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('deleteModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;color:#dc2626;">🗑️ Delete Manga?</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('deleteModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="deleteMangaId" />
+        <p id="deleteModalText" style="font-size:13px;line-height:1.5;margin-bottom:14px;">Are you sure you want to permanently delete this manga?</p>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-outline" style="flex:1;" onclick="closeModal('deleteModal')">Cancel</button>
+          <button class="btn btn-danger" style="flex:1;font-weight:800;" onclick="confirmDeleteManga()">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coming Soon Preview Modal -->
+  <div id="comingSoonModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('comingSoonModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;">⏳ Coming Soon Preview</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('comingSoonModal')">✕</button>
+      </div>
+      <div id="comingSoonModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Launch Coming Soon Modal -->
+  <div id="launchComingSoonModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('launchComingSoonModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;">🚀 Upload Chapter 1 &amp; Go Live</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('launchComingSoonModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="launchCsId" />
+        <div class="input-group">
+          <label class="input-label">Chapter 1 Title</label>
+          <input id="launchChTitle" class="input-field" type="text" value="Chapter 1: The Beginning" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Select Manga Pages (Single or Multiple Photos)</label>
+          <input id="launchChPages" class="input-field" type="file" accept="image/*" multiple onchange="handleStageFiles('launch', this)" />
+          <div id="launchStagedWrap"></div>
+        </div>
+        <button class="btn btn-primary" onclick="confirmLaunchComingSoon()">Publish Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Chapter Modal -->
+  <div id="addChapterModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('addChapterModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong style="font-size:15px;">➕ Add New Chapter</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('addChapterModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="addChMangaId" />
+        <div class="input-group">
+          <label class="input-label">Chapter Title</label>
+          <input id="newChTitleInput" class="input-field" type="text" placeholder="e.g., Chapter 2: A New Twist" />
+        </div>
+        <div class="input-group">
+          <label class="input-label">Select Chapter Pages (Single or Multiple Photos)</label>
+          <input id="newChFilesInput" class="input-field" type="file" accept="image/*" multiple onchange="handleStageFiles('newCh', this)" />
+          <div id="newChStagedWrap"></div>
+        </div>
+        <button class="btn btn-primary" onclick="submitNewChapter()">Upload Chapter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Multiple Photos to Existing Chapter Pages Modal -->
+  <div id="addPagesToChapterModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('addPagesToChapterModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <strong id="addPagesModalHeader" style="font-size:15px;">🖼️ Add More Photos to Chapter</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('addPagesToChapterModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="appendPagesMangaId" />
+        <input type="hidden" id="appendPagesChapterIdx" />
+        <div id="existingChapterPagesInfo" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></div>
+        <div class="input-group">
+          <label class="input-label">Select New Photos (Select multiple photos at once)</label>
+          <input id="appendPagesFileInput" class="input-field" type="file" accept="image/*" multiple onchange="handleStageFiles('appendCh', this)" />
+          <div id="appendChStagedWrap"></div>
+        </div>
+        <button class="btn btn-primary" onclick="confirmAppendPagesToChapter()">✅ Add Photos to Chapter</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Owner Panel Modal (Strictly for Owner 00780) -->
+  <div id="ownerPanelModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('ownerPanelModal')">
+    <div class="modal-sheet" style="max-height:90dvh;">
+      <div class="modal-header">
+        <strong style="font-size:16px;">👑 Owner Control Panel (ID: 00780)</strong>
+        <button class="icon-circle-btn" style="width:30px;height:30px;" onclick="closeModal('ownerPanelModal')">✕</button>
+      </div>
+      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--border);flex-shrink:0;">
+        <button class="cat-chip active" id="otab-trending" onclick="switchOwnerTab('trending')">🔥 Trending</button>
+        <button class="cat-chip" id="otab-creators" onclick="switchOwnerTab('creators')">👥 Users &amp; Ban</button>
+        <button class="cat-chip" id="otab-content" onclick="switchOwnerTab('content')">📚 Content</button>
+        <button class="cat-chip" id="otab-notice" onclick="switchOwnerTab('notice')">📢 Notice</button>
+        <button class="cat-chip" id="otab-password" onclick="switchOwnerTab('password')">🔐 Password</button>
+      </div>
+      <div id="ownerPanelBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    /* Safe Storage Wrapper (HopWeb & Mobile WebView Friendly) */
+    const safeStore = (() => {
+      const mem = {};
+      let ok = false;
+      try {
+        localStorage.setItem('__mw_test__', '1');
+        localStorage.removeItem('__mw_test__');
+        ok = true;
+      } catch (e) {
+        ok = false;
+      }
+      return {
+        get(k) {
+          try { return ok ? localStorage.getItem(k) : (mem[k] ?? null); }
+          catch (e) { return mem[k] ?? null; }
+        },
+        set(k, v) {
+          mem[k] = String(v);
+          try { if (ok) localStorage.setItem(k, String(v)); } catch (e) {}
+        },
+        remove(k) {
+          delete mem[k];
+          try { if (ok) localStorage.removeItem(k); } catch (e) {}
+        }
+      };
+    })();
+
+    const OWNER_FIXED_ID = '00780';
+    const OWNER_DEFAULT_PASS = '1234';
+    const CATEGORIES = ['All', 'Action', 'Dark Fantasy', 'Romance', 'Sci-Fi', 'Horror', 'Comedy', 'Adventure'];
+
+    /* Optional Pre-fill: paste your Supabase URL & anon key here or connect via Profile -> Connect Supabase */
+    const DEFAULT_SUPABASE_URL = 'https://ujdbvrtptnpqvlweuuoq.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable__pEpOLVARYb--LJnXOLtGA_-JSCmGuv';
+
+    let sbClient = null;
+    let sbConnected = false;
+    let sbRealtimeChannel = null;
+
+    function getSupabaseConfig() {
+      return {
+        url: DEFAULT_SUPABASE_URL.trim(),
+        key: DEFAULT_SUPABASE_ANON_KEY.trim()
+      };
+    }
+
+    async function initSupabaseConnection(pullCloud = false) {
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key || typeof window.supabase === 'undefined' || typeof window.supabase.createClient !== 'function') {
+        sbClient = null;
+        sbConnected = false;
+        return false;
+      }
+      try {
+        sbClient = window.supabase.createClient(url, key);
+        const { error } = await sbClient.from('mw_kv_store').select('store_key').limit(1);
+        if (error) {
+          sbConnected = false;
+          return false;
+        }
+        sbConnected = true;
+        if (pullCloud) {
+          await pullFromSupabaseCloud();
+        }
+        startSupabaseRealtime();
+        return true;
+      } catch (e) {
+        sbConnected = false;
+        return false;
+      }
+    }
+
+    async function pushKeyToSupabase(key, value) {
+      if (!sbClient || !sbConnected || !key || String(key).startsWith('mw_sb_')) return;
+      try {
+        await sbClient.from('mw_kv_store').upsert({
+          store_key: String(key),
+          store_value: String(value ?? ''),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'store_key' });
+      } catch (e) {}
+    }
+
+    async function deleteKeyFromSupabase(key) {
+      if (!sbClient || !sbConnected || !key) return;
+      try {
+        await sbClient.from('mw_kv_store').delete().eq('store_key', String(key));
+      } catch (e) {}
+    }
+
+    async function syncAllToSupabase() {
+      if (!sbClient || !sbConnected) {
+        const ok = await initSupabaseConnection(false);
+        if (!ok) {
+          showToast('⚠️ Enter valid Supabase URL & Anon Key and run SQL table first');
+          return;
+        }
+      }
+      const syncKeys = [
+        'mw_accounts', 'mw_banned_users', 'mw_deleted_users',
+        'mw_mangas', 'mw_coming_soon', 'mw_verified_creators',
+        'mw_blocked_creators', 'mw_follows', 'mw_notifs', 'mw_owner_pass'
+      ];
+      for (const k of syncKeys) {
+        const v = safeStore.get(k);
+        if (v !== null) await pushKeyToSupabase(k, v);
+      }
+      const curUser = getCurrentUser();
+      if (curUser) {
+        const savedV = safeStore.get('mw_saved_' + curUser);
+        if (savedV !== null) await pushKeyToSupabase('mw_saved_' + curUser, savedV);
+        const avV = safeStore.get('mw_avatar_' + normalizeEmail(curUser));
+        if (avV !== null) await pushKeyToSupabase('mw_avatar_' + normalizeEmail(curUser), avV);
+      }
+      showToast('☁️ Synced with Supabase!');
+    }
+
+    async function pullFromSupabaseCloud() {
+      if (!sbClient || !sbConnected) return;
+      try {
+        const { data, error } = await sbClient.from('mw_kv_store').select('store_key, store_value');
+        if (error || !Array.isArray(data) || !data.length) return;
+        data.forEach(row => {
+          if (row && row.store_key && !String(row.store_key).startsWith('mw_sb_')) {
+            safeStore.set(row.store_key, row.store_value);
+          }
+        });
+        enforceCurrentSessionIntegrity();
+        updateNotifBadge();
+        if (currentScreen === 'home') renderHome();
+        else if (currentScreen === 'profile') renderProfile();
+        else if (currentScreen === 'saved') renderSaved();
+      } catch (e) {}
+    }
+
+
+    function startSupabaseRealtime() {
+      if (!sbClient || !sbConnected) return;
+      try {
+        if (sbRealtimeChannel) {
+          sbClient.removeChannel(sbRealtimeChannel);
+          sbRealtimeChannel = null;
+        }
+        sbRealtimeChannel = sbClient
+          .channel('mw-kv-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'mw_kv_store' },
+            (payload) => {
+              const row = payload && (payload.new || payload.old);
+              if (!row || !row.store_key || String(row.store_key).startsWith('mw_sb_')) return;
+              if (payload.eventType === 'DELETE') {
+                safeStore.remove(row.store_key);
+              } else if (typeof row.store_value === 'string') {
+                safeStore.set(row.store_key, row.store_value);
+              }
+              if (!enforceCurrentSessionIntegrity()) return;
+              updateNotifBadge();
+              if (currentScreen === 'home') renderHome();
+              else if (currentScreen === 'detail') renderDetail();
+              else if (currentScreen === 'reader') renderReader();
+              else if (currentScreen === 'creatorProfile') renderCreatorProfile();
+              else if (currentScreen === 'saved') renderSaved();
+              else if (currentScreen === 'profile') renderProfile();
+              if (document.getElementById('notifDropdown')?.classList.contains('open')) {
+                renderNotifications();
+              }
+            }
+          )
+          .subscribe();
+      } catch (e) {}
+    }
+
+
+
+    let authMode = 'signup';
+    let selectedCategory = 'All';
+    let currentScreen = 'home';
+    let navHistory = [];
+    let activeMangaId = null;
+    let activeChapterIndex = 0;
+    let activeCreatorEmail = null;
+    let pendingAuthRedirect = null;
+    let trendingSlideIndex = 0;
+    let trendingTimer = null;
+    let trendingPaused = false;
+    let activeOwnerTab = 'trending';
+    let addMangaMode = 'live';
+    let stagedNoticePhoto = '';
+
+    /* Multi-photo staging queues */
+    const stagedPhotos = {
+      addManga: [],
+      newCh: [],
+      appendCh: [],
+      launch: []
+    };
+
+    function makeSvgCover(title, subtitle, c1, c2) {
+      const safeT = String(title).replace(/[<>&'"]/g, '');
+      const safeS = String(subtitle).replace(/[<>&'"]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="480" viewBox="0 0 360 480">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+        <rect width="360" height="480" fill="url(#g)"/>
+        <circle cx="180" cy="185" r="82" fill="rgba(255,255,255,0.12)"/>
+        <path d="M135 235 L180 130 L225 235 Z" fill="rgba(255,255,255,0.85)"/>
+        <line x1="90" y1="255" x2="270" y2="145" stroke="#ef4444" stroke-width="6"/>
+        <rect x="24" y="340" width="312" height="106" rx="16" fill="rgba(15,23,42,0.72)"/>
+        <text x="180" y="385" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="800" text-anchor="middle">${safeT}</text>
+        <text x="180" y="418" fill="#cbd5e1" font-family="sans-serif" font-size="14" font-weight="600" text-anchor="middle">${safeS}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function makeSvgPage(pageNum, lineText, bg) {
+      const safeLine = String(lineText).replace(/[<>&'"]/g, '');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="580" viewBox="0 0 420 580">
+        <rect width="420" height="580" fill="${bg}"/>
+        <rect x="18" y="18" width="384" height="544" rx="12" fill="none" stroke="#ffffff" stroke-width="4"/>
+        <line x1="70" y1="390" x2="340" y2="120" stroke="#ffffff" stroke-width="5"/>
+        <circle cx="210" cy="230" r="64" fill="rgba(255,255,255,0.14)"/>
+        <ellipse cx="220" cy="460" rx="145" ry="44" fill="#ffffff"/>
+        <text x="220" y="466" fill="#0f172a" font-family="sans-serif" font-size="16" font-weight="800" text-anchor="middle">${safeLine}</text>
+        <text x="385" y="46" fill="#94a3b8" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="end">PAGE ${pageNum}</text>
+      </svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_MANGAS = [
+      {
+        id: 'm_dragon_king',
+        title: "Dragon King's Rebirth",
+        category: 'Action',
+        synopsis: 'Reborn after a thousand years, the Dragon Emperor reclaims his lost powers to challenge the Shadow Empire.',
+        cover: makeSvgCover("Dragon King's Rebirth", "ACTION • FANTASY", "#1e3a8a", "#0f172a"),
+        creatorEmail: 'ryu.manga@gmail.com',
+        views: 1840,
+        pinned: true,
+        createdAt: Date.now() - 86400000 * 3,
+        chapters: [
+          {
+            id: 'ch_dk_1',
+            title: 'Chapter 1: Return of the Dragon',
+            likes: 235,
+            likedBy: [],
+            comments: [
+              { id: 'c1', user: 'aarav@gmail.com', text: 'Amazing first chapter!' }
+            ],
+            pages: [
+              makeSvgPage(1, 'After a thousand years, my eyes open again...', '#0f172a'),
+              makeSvgPage(2, 'A new era begins now!', '#1e293b')
+            ]
+          },
+          {
+            id: 'ch_dk_2',
+            title: 'Chapter 2: The First Blade',
+            likes: 189,
+            likedBy: [],
+            comments: [],
+            pages: [
+              makeSvgPage(1, 'The Dragon Blade awakens once more!', '#172554'),
+              makeSvgPage(2, 'The enemy army is approaching!', '#0f172a')
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_shadow_blade',
+        title: 'Shadow Blade: Zero',
+        category: 'Dark Fantasy',
+        synopsis: 'A cursed swordsman protects the last human settlement from a realm of living shadows.',
+        cover: makeSvgCover("Shadow Blade: Zero", "DARK FANTASY", "#7f1d1d", "#18181b"),
+        creatorEmail: 'kuro.studio@gmail.com',
+        views: 1420,
+        pinned: false,
+        createdAt: Date.now() - 86400000 * 2,
+        chapters: [
+          {
+            id: 'ch_sb_1',
+            title: 'Chapter 1: Pact of Shadows',
+            likes: 174,
+            likedBy: [],
+            comments: [],
+            pages: [
+              makeSvgPage(1, 'Darkness is my true strength.', '#18181b'),
+              makeSvgPage(2, 'Shadow Slash!', '#3f1d1d')
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_tokyo_starlight',
+        title: 'Tokyo Starlight',
+        category: 'Romance',
+        synopsis: 'Two strangers meet on rainy Tokyo evenings and chase their dreams together.',
+        cover: makeSvgCover("Tokyo Starlight", "ROMANCE • DRAMA", "#831843", "#311042"),
+        creatorEmail: 'hana.art@gmail.com',
+        views: 1190,
+        pinned: false,
+        createdAt: Date.now() - 86400000 * 1,
+        chapters: [
+          {
+            id: 'ch_ts_1',
+            title: 'Chapter 1: First Melody in the Rain',
+            likes: 152,
+            likedBy: [],
+            comments: [],
+            pages: [
+              makeSvgPage(1, 'That first glance at Tokyo Station...', '#311042'),
+              makeSvgPage(2, 'Will we meet again tomorrow?', '#4c1d95')
+            ]
+          }
+        ]
+      },
+      {
+        id: 'm_cyber_ronin',
+        title: 'Cyber Ronin 2099',
+        category: 'Sci-Fi',
+        synopsis: 'In the year 2099, a lone samurai fights against a corrupt AI corporation in Neo-City.',
+        cover: makeSvgCover("Cyber Ronin 2099", "SCI-FI • CYBERPUNK", "#064e3b", "#0f172a"),
+        creatorEmail: 'neo.ronin@gmail.com',
+        views: 980,
+        pinned: false,
+        createdAt: Date.now() - 3600000 * 12,
+        chapters: [
+          {
+            id: 'ch_cr_1',
+            title: 'Chapter 1: Neon City',
+            likes: 118,
+            likedBy: [],
+            comments: [],
+            pages: [
+              makeSvgPage(1, 'The system has been breached...', '#022c22'),
+              makeSvgPage(2, 'Katana Overdrive!', '#0f172a')
+            ]
+          }
+        ]
+      }
+    ];
+
+    const DEFAULT_COMING_SOON = [
+      {
+        id: 'cs_eclipse',
+        title: 'Eclipse Chronicles',
+        category: 'Dark Fantasy',
+        synopsis: 'On the night of the solar eclipse, seven ancient seals break and a new guardian rises.',
+        cover: makeSvgCover('Eclipse Chronicles', 'COMING SOON', '#312e81', '#0f172a'),
+        creatorEmail: 'eclipse.press@gmail.com',
+        releaseAt: Date.now() + 6 * 3600 * 1000,
+        waitingUsers: ['demo1@gmail.com', 'demo2@gmail.com'],
+        baseWaiting: 142
+      },
+      {
+        id: 'cs_astral',
+        title: 'Astral Samurai',
+        category: 'Action',
+        synopsis: 'Armed with a blade forged from starlight, a warrior enters the greatest tournament in the cosmos.',
+        cover: makeSvgCover('Astral Samurai', 'COMING SOON', '#7c2d12', '#1e1b4b'),
+        creatorEmail: 'astral.ink@gmail.com',
+        releaseAt: Date.now() + 24 * 3600 * 1000,
+        waitingUsers: [],
+        baseWaiting: 89
+      }
+    ];
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatCount(n) {
+      n = Number(n) || 0;
+      if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    function creatorShortName(email) {
+      if (!email) return 'unknown';
+      if (email === OWNER_FIXED_ID) return 'owner';
+      return String(email).split('@')[0].toLowerCase();
+    }
+
+    function normalizeEmail(val) {
+      return String(val || '').trim().toLowerCase();
+    }
+
+    /* User Profile Photo Storage */
+    function getUserAvatar(email) {
+      const e = normalizeEmail(email);
+      if (!e) return '';
+      return safeStore.get('mw_avatar_' + e) || '';
+    }
+
+    function setUserAvatar(email, dataUrl) {
+      const e = normalizeEmail(email);
+      if (!e) return;
+      const key = 'mw_avatar_' + e;
+      if (dataUrl) {
+        safeStore.set(key, dataUrl);
+        pushKeyToSupabase(key, dataUrl);
+      } else {
+        safeStore.remove(key);
+        deleteKeyFromSupabase(key);
+      }
+    }
+
+    function triggerProfilePhotoSelect() {
+      const inp = document.getElementById('profileAvatarFileInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleProfilePhotoUpload(inputEl) {
+      const me = getCurrentUser();
+      if (!me) return;
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const compressed = await uploadImageToStorage(file, 'avatars', 320, 0.8);
+      if (!compressed) {
+        showToast('⚠️ Failed to load photo');
+        return;
+      }
+      setUserAvatar(me, compressed);
+      inputEl.value = '';
+      showToast('✅ Profile photo updated!');
+      if (currentScreen === 'profile') renderProfile();
+    }
+
+    function removeMyProfilePhoto() {
+      const me = getCurrentUser();
+      if (!me) return;
+      setUserAvatar(me, '');
+      showToast('🗑️ Profile photo removed');
+      if (currentScreen === 'profile') renderProfile();
+    }
+
+    /* Data Accessors */
+    function getAccounts() {
+      try {
+        const raw = JSON.parse(safeStore.get('mw_accounts') || '[]');
+        if (Array.isArray(raw)) return raw;
+        if (raw && typeof raw === 'object') {
+          return Object.keys(raw).map(k => ({
+            email: normalizeEmail(k),
+            password: typeof raw[k] === 'string' ? raw[k] : (raw[k]?.password || '')
+          }));
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveAccounts(list) {
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_accounts', serialized);
+      pushKeyToSupabase('mw_accounts', serialized);
+    }
+
+    function getBannedUsers() {
+      try {
+        const arr = JSON.parse(safeStore.get('mw_banned_users') || '[]');
+        return Array.isArray(arr) ? arr.map(normalizeEmail) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveBannedUsers(list) {
+      const serialized = JSON.stringify(Array.from(new Set(list.map(normalizeEmail))));
+      safeStore.set('mw_banned_users', serialized);
+      pushKeyToSupabase('mw_banned_users', serialized);
+    }
+
+    function isUserBanned(email) {
+      const e = normalizeEmail(email);
+      if (!e || e === OWNER_FIXED_ID) return false;
+      return getBannedUsers().includes(e);
+    }
+
+    function getDeletedUsers() {
+      try {
+        const arr = JSON.parse(safeStore.get('mw_deleted_users') || '[]');
+        return Array.isArray(arr) ? arr.map(normalizeEmail) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveDeletedUsers(list) {
+      const serialized = JSON.stringify(Array.from(new Set(list.map(normalizeEmail))));
+      safeStore.set('mw_deleted_users', serialized);
+      pushKeyToSupabase('mw_deleted_users', serialized);
+    }
+
+    function isUserDeleted(email) {
+      const e = normalizeEmail(email);
+      if (!e || e === OWNER_FIXED_ID) return false;
+      return getDeletedUsers().includes(e);
+    }
+
+    function isOwnerLoggedIn() {
+      return safeStore.get('mw_owner_session') === 'true';
+    }
+
+    function getOwnerPassword() {
+      return safeStore.get('mw_owner_pass') || OWNER_DEFAULT_PASS;
+    }
+
+    function setOwnerPassword(newPass) {
+      safeStore.set('mw_owner_pass', String(newPass));
+      pushKeyToSupabase('mw_owner_pass', String(newPass));
+    }
+
+    function getCurrentUser() {
+      if (isOwnerLoggedIn()) return OWNER_FIXED_ID;
+      return safeStore.get('mw_current_user') || null;
+    }
+
+    function isGuest() {
+      return !isOwnerLoggedIn() && !safeStore.get('mw_current_user');
+    }
+
+    /* Enforce Ban / Delete Immediately and Redirect to Login Page */
+    function enforceCurrentSessionIntegrity() {
+      if (isOwnerLoggedIn()) return true;
+      const cur = normalizeEmail(safeStore.get('mw_current_user'));
+      if (!cur) return true;
+
+      if (isUserBanned(cur)) {
+        safeStore.remove('mw_current_user');
+        safeStore.remove('mw_guest');
+        redirectBannedOrDeletedToLogin('ban', cur);
+        return false;
+      }
+
+      const accounts = getAccounts();
+      const exists = accounts.some(a => normalizeEmail(a.email) === cur);
+      if (isUserDeleted(cur) || !exists) {
+        safeStore.remove('mw_current_user');
+        safeStore.remove('mw_guest');
+        redirectBannedOrDeletedToLogin('delete', cur);
+        return false;
+      }
+      return true;
+    }
+
+    function redirectBannedOrDeletedToLogin(reason, email) {
+      navHistory = [];
+      setAuthMode('login', true);
+      const emailInput = document.getElementById('authEmail');
+      if (emailInput && email) emailInput.value = email;
+      showScreen('auth', false, true);
+      if (reason === 'ban') {
+        showAuthAlert(`🚫 Your account (${escapeHtml(email)}) has been banned by the Owner. You can no longer log in with this account.`, 'ban-box');
+      } else {
+        showAuthAlert(`🗑️ Your account (${escapeHtml(email)}) has been deleted by the Owner. Please Sign Up to create a new account.`, 'del-box');
+      }
+    }
+
+    function getAllMangas() {
+      try {
+        const raw = safeStore.get('mw_mangas');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      safeStore.set('mw_mangas', JSON.stringify(DEFAULT_MANGAS));
+      return JSON.parse(JSON.stringify(DEFAULT_MANGAS));
+    }
+
+    function saveAllMangas(list) {
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_mangas', serialized);
+      pushKeyToSupabase('mw_mangas', serialized);
+    }
+
+    function getComingSoonList() {
+      try {
+        const raw = safeStore.get('mw_coming_soon');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      safeStore.set('mw_coming_soon', JSON.stringify(DEFAULT_COMING_SOON));
+      return JSON.parse(JSON.stringify(DEFAULT_COMING_SOON));
+    }
+
+    function saveComingSoonList(list) {
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_coming_soon', serialized);
+      pushKeyToSupabase('mw_coming_soon', serialized);
+    }
+
+    function getVerifiedCreators() {
+      try {
+        const arr = JSON.parse(safeStore.get('mw_verified_creators') || '[]');
+        return Array.isArray(arr) ? arr.map(normalizeEmail) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function isCreatorVerified(email) {
+      if (!email) return false;
+      if (email === OWNER_FIXED_ID) return true;
+      return getVerifiedCreators().includes(normalizeEmail(email));
+    }
+
+    function getBlockedCreators() {
+      try {
+        const arr = JSON.parse(safeStore.get('mw_blocked_creators') || '[]');
+        return Array.isArray(arr) ? arr.map(normalizeEmail) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getSavedIds() {
+      const u = getCurrentUser() || 'guest';
+      try {
+        return JSON.parse(safeStore.get('mw_saved_' + u) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setSavedIds(ids) {
+      const u = getCurrentUser() || 'guest';
+      const serialized = JSON.stringify(ids);
+      safeStore.set('mw_saved_' + u, serialized);
+      if (getCurrentUser()) pushKeyToSupabase('mw_saved_' + u, serialized);
+    }
+
+    function getFollowMap() {
+      try {
+        const obj = JSON.parse(safeStore.get('mw_follows') || '{}');
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveFollowMap(map) {
+      const serialized = JSON.stringify(map);
+      safeStore.set('mw_follows', serialized);
+      pushKeyToSupabase('mw_follows', serialized);
+    }
+
+    function isFollowingCreator(creatorEmail) {
+      const me = getCurrentUser();
+      if (!me || !creatorEmail || normalizeEmail(me) === normalizeEmail(creatorEmail)) return false;
+      const map = getFollowMap();
+      const list = map[me] || [];
+      return list.map(normalizeEmail).includes(normalizeEmail(creatorEmail));
+    }
+
+    function getFollowersOf(creatorEmail) {
+      const target = normalizeEmail(creatorEmail);
+      const map = getFollowMap();
+      const res = [];
+      Object.keys(map).forEach(u => {
+        if (Array.isArray(map[u]) && map[u].map(normalizeEmail).includes(target)) {
+          res.push(u);
+        }
+      });
+      return res;
+    }
+
+    function getFollowingOf(userEmail) {
+      const map = getFollowMap();
+      return Array.isArray(map[userEmail]) ? map[userEmail] : [];
+    }
+
+    function getNotifications() {
+      try {
+        const arr = JSON.parse(safeStore.get('mw_notifs') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function pushNotification(text, creatorEmail = null, mangaId = null, imageUrl = '') {
+      const list = getNotifications();
+      list.unshift({
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text,
+        creatorEmail,
+        mangaId,
+        imageUrl: imageUrl || '',
+        unread: true,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      const serialized = JSON.stringify(list.slice(0, 40));
+      safeStore.set('mw_notifs', serialized);
+      pushKeyToSupabase('mw_notifs', serialized);
+      updateNotifBadge();
+    }
+
+    function updateNotifBadge() {
+      const list = getNotifications();
+      const unread = list.filter(n => n.unread).length;
+      const badge = document.getElementById('notifBadge');
+      if (!badge) return;
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    }
+
+    /* Theme Switcher */
+    function applyTheme(themeKey) {
+      document.body.classList.remove('theme-glass', 'theme-dark', 'theme-neon', 'theme-paper');
+      if (themeKey && themeKey !== 'light') {
+        document.body.classList.add('theme-' + themeKey);
+      }
+      safeStore.set('mw_theme', themeKey || 'light');
+      if (currentScreen === 'profile') renderProfile();
+    }
+
+    /* Image Compression for Reliable Multi-Photo & Notice Uploads */
+    function compressImageFile(file, maxW = 620, quality = 0.72) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            const w = Math.round((img.width || maxW) * scale);
+            const h = Math.round((img.height || maxW) * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(ev.target.result);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+
+    const SB_STORAGE_BUCKET = 'manga-media';
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl).split(',');
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(parts[1] || '');
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    async function uploadImageToStorage(fileOrDataUrl, folder = 'uploads', maxW = 720, quality = 0.78) {
+      let dataUrl = '';
+      if (typeof fileOrDataUrl === 'string') {
+        dataUrl = fileOrDataUrl;
+      } else if (fileOrDataUrl) {
+        dataUrl = await compressImageFile(fileOrDataUrl, maxW, quality);
+      }
+      if (!dataUrl) return '';
+      if (!sbClient || !sbConnected || !dataUrl.startsWith('data:image/')) {
+        return dataUrl;
+      }
+      try {
+        const blob = dataUrlToBlob(dataUrl);
+        const ext = (blob.type && blob.type.includes('png')) ? 'png' : 'jpg';
+        const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error } = await sbClient.storage
+          .from(SB_STORAGE_BUCKET)
+          .upload(filePath, blob, { contentType: blob.type || 'image/jpeg', upsert: false });
+        if (error) return dataUrl;
+        const { data } = sbClient.storage.from(SB_STORAGE_BUCKET).getPublicUrl(filePath);
+        return (data && data.publicUrl) ? data.publicUrl : dataUrl;
+      } catch (e) {
+        return dataUrl;
+      }
+    }
+
+    /* Multi-Photo Staging Helper */
+    async function handleStageFiles(key, inputEl) {
+      const files = inputEl && inputEl.files;
+      if (!files || !files.length) return;
+      showToast(`⏳ Processing ${files.length} photo(s)...`);
+      for (let i = 0; i < files.length; i++) {
+        const dataUrl = await uploadImageToStorage(files[i], 'pages', 720, 0.76);
+        if (dataUrl) stagedPhotos[key].push(dataUrl);
+      }
+      inputEl.value = '';
+      renderStagedPreview(key);
+      showToast(`✅ ${stagedPhotos[key].length} photo(s) selected!`);
+    }
+
+    function removeStagedPhoto(key, idx) {
+      if (!Array.isArray(stagedPhotos[key])) return;
+      stagedPhotos[key].splice(idx, 1);
+      renderStagedPreview(key);
+    }
+
+    function renderStagedPreview(key) {
+      const mapId = {
+        addManga: 'addMangaStagedWrap',
+        newCh: 'newChStagedWrap',
+        appendCh: 'appendChStagedWrap',
+        launch: 'launchStagedWrap'
+      };
+      const wrap = document.getElementById(mapId[key]);
+      if (!wrap) return;
+      const arr = stagedPhotos[key] || [];
+      if (!arr.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+          <span style="font-size:11px;font-weight:800;color:var(--primary);">📸 Selected Pages: ${arr.length}</span>
+          <span style="font-size:11px;color:var(--text-muted);">Tap above again to add more</span>
+        </div>
+        <div class="staged-strip">
+          ${arr.map((src, i) => `
+            <div class="staged-thumb-box">
+              <img src="${src}" alt="Page ${i + 1}" />
+              <span class="staged-pg-num">P${i + 1}</span>
+              <button type="button" class="staged-rm-btn" onclick="removeStagedPhoto('${key}', ${i})">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* Navigation & Screen Management */
+    function closeAllOverlays() {
+      document.querySelectorAll('.dots-menu.open').forEach(el => el.classList.remove('open'));
+      const nd = document.getElementById('notifDropdown');
+      if (nd) nd.classList.remove('open');
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    function showScreen(screenId, pushHist = true, skipIntegrity = false) {
+      if (!skipIntegrity && screenId !== 'auth') {
+        if (!enforceCurrentSessionIntegrity()) return;
+      }
+
+      closeAllOverlays();
+      if (pushHist && currentScreen && currentScreen !== screenId && screenId !== 'auth') {
+        navHistory.push(currentScreen);
+      }
+      currentScreen = screenId;
+
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(screenId);
+      if (target) target.classList.add('active');
+
+      const scrollBox = document.getElementById('appScroll');
+      if (scrollBox) scrollBox.scrollTop = 0;
+
+      const nav = document.getElementById('bottomNav');
+      if (nav) {
+        if (screenId === 'auth') nav.classList.add('hidden');
+        else nav.classList.remove('hidden');
+      }
+
+      const backBtn = document.getElementById('headerBackBtn');
+      const titleEl = document.getElementById('headerTitle');
+      const isSub = ['detail', 'reader', 'creatorProfile'].includes(screenId);
+      if (backBtn) backBtn.classList.toggle('show', isSub);
+
+      if (titleEl) {
+        if (screenId === 'home' || screenId === 'auth') titleEl.textContent = 'Manga World';
+        else if (screenId === 'saved') titleEl.textContent = 'Saved Manga';
+        else if (screenId === 'add') titleEl.textContent = 'Upload Manga';
+        else if (screenId === 'profile') titleEl.textContent = 'My Profile';
+        else if (screenId === 'creatorProfile') titleEl.textContent = '@' + creatorShortName(activeCreatorEmail);
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === screenId);
+      });
+
+      try {
+        if (screenId === 'home') renderHome();
+        else if (screenId === 'detail') renderDetail();
+        else if (screenId === 'reader') renderReader();
+        else if (screenId === 'creatorProfile') renderCreatorProfile();
+        else if (screenId === 'saved') renderSaved();
+        else if (screenId === 'add') renderAddScreen();
+        else if (screenId === 'profile') renderProfile();
+      } catch (err) {
+        console.error('Render error:', err);
+      }
+    }
+
+    let lastTabTime = 0;
+    function switchTab(tab) {
+      const now = Date.now();
+      if (now - lastTabTime < 220) return;
+      lastTabTime = now;
+      navHistory = [];
+      showScreen(tab, false);
+    }
+
+    function goBack() {
+      const prev = navHistory.pop() || 'home';
+      showScreen(prev, false);
+    }
+
+    /* Auth Handlers */
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        inp.type = 'password';
+        btn.textContent = '👁️';
+      }
+    }
+
+    function setAuthMode(mode, keepAlert = false) {
+      authMode = mode;
+      const alertBox = document.getElementById('authAlert');
+      if (alertBox && !keepAlert) {
+        alertBox.className = 'auth-alert';
+      }
+
+      const h = document.getElementById('authHeading');
+      const sub = document.getElementById('authSubtext');
+      const btn = document.getElementById('authSubmitBtn');
+      const sw = document.getElementById('authSwitchText');
+
+      if (mode === 'login') {
+        h.textContent = 'Login to Your Account';
+        sub.textContent = 'Enter your Email or Owner ID and Password to continue.';
+        btn.textContent = 'Login';
+        sw.textContent = "Don't have an account? Sign Up";
+      } else {
+        h.textContent = 'Create Account (Sign Up)';
+        sub.textContent = 'Create a new account to upload your manga and unlock all pages.';
+        btn.textContent = 'Sign Up';
+        sw.textContent = 'Already have an account? Login';
+      }
+    }
+
+    function toggleAuthMode() {
+      setAuthMode(authMode === 'signup' ? 'login' : 'signup', false);
+    }
+
+    function showAuthAlert(htmlMsg, extraClass = '') {
+      const box = document.getElementById('authAlert');
+      if (!box) return;
+      box.className = 'auth-alert show' + (extraClass ? ' ' + extraClass : '');
+      box.innerHTML = htmlMsg;
+    }
+
+    function finishLoginSuccess() {
+      if (pendingAuthRedirect && pendingAuthRedirect.mangaId) {
+        activeMangaId = pendingAuthRedirect.mangaId;
+        activeChapterIndex = pendingAuthRedirect.chapterIndex || 0;
+        pendingAuthRedirect = null;
+        showScreen('reader', false);
+      } else {
+        showScreen('home', false);
+      }
+    }
+
+    function handleAuthSubmit() {
+      const rawId = (document.getElementById('authEmail').value || '').trim();
+      const pass = (document.getElementById('authPassword').value || '').trim();
+
+      if (!rawId || !pass) {
+        showAuthAlert('⚠️ Please enter both Email/ID and Password.');
+        return;
+      }
+
+      /* Direct Owner Login (00780) */
+      if (rawId === OWNER_FIXED_ID) {
+        if (pass === getOwnerPassword()) {
+          safeStore.remove('mw_current_user');
+          safeStore.remove('mw_guest');
+          safeStore.set('mw_owner_session', 'true');
+          showToast('👑 Owner Account logged in!');
+          showScreen('home', false);
+          setTimeout(() => openOwnerPanel(), 250);
+        } else {
+          showAuthAlert('⚠️ Incorrect Owner Password.');
+        }
+        return;
+      }
+
+      const email = normalizeEmail(rawId);
+
+      /* Check Ban Status Immediately on Login Page */
+      if (isUserBanned(email)) {
+        showAuthAlert(`🚫 Your account (${escapeHtml(email)}) has been banned by the Owner. You cannot log in or sign up with this account.`, 'ban-box');
+        return;
+      }
+
+      const accounts = getAccounts();
+      const existing = accounts.find(a => normalizeEmail(a.email) === email);
+
+      if (authMode === 'signup') {
+        if (existing) {
+          showAuthAlert('⚠️ This Email is already registered. Please <span style="text-decoration:underline;font-weight:800;cursor:pointer;" onclick="setAuthMode(\'login\')">Login</span>.');
+          return;
+        }
+        saveDeletedUsers(getDeletedUsers().filter(d => d !== email));
+        accounts.push({ email, password: pass });
+        saveAccounts(accounts);
+        safeStore.remove('mw_owner_session');
+        safeStore.remove('mw_guest');
+        safeStore.set('mw_current_user', email);
+        showToast('✅ Account created and logged in!');
+        finishLoginSuccess();
+      } else {
+        if (!existing) {
+          if (isUserDeleted(email)) {
+            showAuthAlert(`🗑️ Your account (${escapeHtml(email)}) has been deleted by the Owner. Please <span style="text-decoration:underline;font-weight:800;cursor:pointer;" onclick="setAuthMode(\'signup\')">Sign Up</span> to create a new account.`, 'del-box');
+          } else {
+            showAuthAlert('⚠️ This Email is not registered. Please <span style="text-decoration:underline;font-weight:800;cursor:pointer;" onclick="setAuthMode(\'signup\')">Sign Up</span> first.');
+          }
+          return;
+        }
+        if (String(existing.password) !== pass) {
+          showAuthAlert('⚠️ Incorrect Password. Please enter the right Password.');
+          return;
+        }
+        safeStore.remove('mw_owner_session');
+        safeStore.remove('mw_guest');
+        safeStore.set('mw_current_user', email);
+        showToast('✅ Login successful!');
+        finishLoginSuccess();
+      }
+    }
+
+    function continueAsGuest() {
+      safeStore.remove('mw_owner_session');
+      safeStore.remove('mw_current_user');
+      safeStore.set('mw_guest', 'true');
+      showToast('👋 Welcome to Guest Mode (First page of each chapter is free)');
+      showScreen('home', false);
+    }
+
+    function logoutUser() {
+      safeStore.remove('mw_owner_session');
+      safeStore.remove('mw_current_user');
+      safeStore.remove('mw_guest');
+      setAuthMode('login');
+      showToast('Logged out');
+      showScreen('auth', false, true);
+    }
+
+    /* Search & Notifications */
+    function toggleSearchBar() {
+      if (currentScreen !== 'home') showScreen('home', false);
+      const wrap = document.getElementById('searchBarWrap');
+      wrap.classList.toggle('show');
+      if (wrap.classList.contains('show')) {
+        document.getElementById('searchInput').focus();
+      }
+    }
+
+    function toggleNotifDropdown(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('notifDropdown');
+      const isOpen = dd.classList.contains('open');
+      closeAllOverlays();
+      if (!isOpen) {
+        renderNotifications();
+        dd.classList.add('open');
+      }
+    }
+
+    function renderNotifications() {
+      const list = getNotifications();
+      const box = document.getElementById('notifList');
+      if (!list.length) {
+        box.innerHTML = '<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:18px 0;">No notifications yet.</div>';
+        return;
+      }
+      box.innerHTML = list.map(n => `
+        <div style="padding:9px 10px;border-radius:10px;background:${n.unread ? 'var(--primary-soft)' : 'var(--surface-soft)'};margin-bottom:7px;cursor:pointer;"
+             onclick="handleNotifClick('${escapeHtml(n.id)}', '${escapeHtml(n.creatorEmail || '')}', '${escapeHtml(n.mangaId || '')}')">
+          ${n.imageUrl ? `
+            <img src="${n.imageUrl}" alt="Notice Photo" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;border:1px solid var(--border);" />
+          ` : ''}
+          <div style="font-size:12px;font-weight:700;color:var(--text);line-height:1.4;">${escapeHtml(n.text)}</div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">${escapeHtml(n.time || '')}</div>
+        </div>
+      `).join('');
+    }
+
+    function handleNotifClick(id, creatorEmail, mangaId) {
+      const list = getNotifications();
+      const item = list.find(x => x.id === id);
+      if (item) item.unread = false;
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_notifs', serialized);
+      pushKeyToSupabase('mw_notifs', serialized);
+      updateNotifBadge();
+      closeAllOverlays();
+      if (mangaId && getAllMangas().some(m => m.id === mangaId)) {
+        openMangaDetail(mangaId);
+      } else if (creatorEmail) {
+        openCreatorProfile(creatorEmail);
+      }
+    }
+
+    function markAllNotifsRead() {
+      safeStore.set('mw_notifs', '[]');
+      pushKeyToSupabase('mw_notifs', '[]');
+      updateNotifBadge();
+      renderNotifications();
+    }
+
+    /* Home Rendering */
+    function renderCategoryChips() {
+      const box = document.getElementById('categoryChips');
+      if (!box) return;
+      box.innerHTML = CATEGORIES.map(cat => `
+        <button class="cat-chip ${selectedCategory === cat ? 'active' : ''}" onclick="selectCategory('${cat}')">${cat}</button>
+      `).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderHome();
+    }
+
+    function renderTrending() {
+      const mangas = getAllMangas();
+      const sorted = [...mangas].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.views || 0) - (a.views || 0));
+      const top = sorted.slice(0, 5);
+      const track = document.getElementById('trendingTrack');
+      const dots = document.getElementById('trendingDots');
+      if (!track || !dots) return;
+
+      track.innerHTML = top.map(m => {
+        const totalLikes = (m.chapters || []).reduce((s, c) => s + (c.likes || 0), 0);
+        return `
+          <div class="trending-slide" onclick="openMangaDetail('${m.id}')">
+            <img class="trending-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+            <div class="trending-info">
+              <div class="trending-badge">${m.pinned ? '📌 PINNED TRENDING' : '🔥 TOP TRENDING'}</div>
+              <div class="trending-title">${escapeHtml(m.title)}</div>
+              <div class="trending-meta">${escapeHtml(m.category)} • @${escapeHtml(creatorShortName(m.creatorEmail))}</div>
+              <div style="font-size:11px;color:#93c5fd;font-weight:700;">
+                👁️ ${formatCount(m.views || 0)} &nbsp;•&nbsp; ❤️ ${formatCount(totalLikes)} &nbsp;•&nbsp; ${(m.chapters || []).length} Ch
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dots.innerHTML = top.map((_, idx) => `
+        <span class="dot-ind ${idx === 0 ? 'active' : ''}" onclick="goToTrendingSlide(${idx})"></span>
+      `).join('');
+
+      startTrendingAutoSlide(top.length);
+    }
+
+    function goToTrendingSlide(idx) {
+      const track = document.getElementById('trendingTrack');
+      if (!track) return;
+      trendingSlideIndex = idx;
+      track.scrollTo({ left: track.clientWidth * idx, behavior: 'smooth' });
+      document.querySelectorAll('#trendingDots .dot-ind').forEach((d, i) => {
+        d.classList.toggle('active', i === idx);
+      });
+    }
+
+    function startTrendingAutoSlide(count) {
+      clearInterval(trendingTimer);
+      if (count <= 1) return;
+      trendingTimer = setInterval(() => {
+        if (trendingPaused || currentScreen !== 'home') return;
+        trendingSlideIndex = (trendingSlideIndex + 1) % count;
+        goToTrendingSlide(trendingSlideIndex);
+      }, 3500);
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return 'Releasing Soon';
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (d > 0) return `${d}d ${pad(h)}h : ${pad(m)}m`;
+      return `${pad(h)}h : ${pad(m)}m : ${pad(s)}s`;
+    }
+
+    function renderComingSoon() {
+      const list = getComingSoonList();
+      const wrap = document.getElementById('comingSoonWrap');
+      const track = document.getElementById('csTrack');
+      const dots = document.getElementById('csDots');
+      const badge = document.getElementById('csCountBadge');
+      if (!wrap || !track) return;
+
+      if (!list.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      badge.textContent = list.length + ' Upcoming';
+      const me = getCurrentUser();
+
+      track.innerHTML = list.map(cs => {
+        const waiting = (cs.baseWaiting || 0) + (cs.waitingUsers ? cs.waitingUsers.length : 0);
+        const reminded = me && Array.isArray(cs.waitingUsers) && cs.waitingUsers.includes(me);
+        const rem = Math.max(0, (cs.releaseAt || Date.now()) - Date.now());
+        return `
+          <div class="cs-card" onclick="openComingSoonPreview('${cs.id}')">
+            <img class="cs-poster" src="${cs.cover}" alt="${escapeHtml(cs.title)}" />
+            <div class="cs-info">
+              <div class="cs-title">${escapeHtml(cs.title)}</div>
+              <div class="cs-sub">
+                ${escapeHtml(cs.category)} •
+                <span class="creator-link" onclick="event.stopPropagation();openCreatorProfile('${escapeHtml(cs.creatorEmail)}')">@${escapeHtml(creatorShortName(cs.creatorEmail))}</span>
+              </div>
+              <div class="cs-timer-row">
+                <span class="cs-timer-pill" data-release="${cs.releaseAt}">${formatCountdown(rem)}</span>
+                <span class="cs-wait-txt">🔔 ${waiting} waiting</span>
+              </div>
+              <button class="cs-remind-btn ${reminded ? 'reminded' : ''}" onclick="event.stopPropagation();toggleRemindMe('${cs.id}')">
+                ${reminded ? '✓ Reminded' : '🔔 Remind Me'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      dots.innerHTML = list.length > 1
+        ? list.map((_, i) => `<span class="dot-ind ${i === 0 ? 'active' : ''}" onclick="scrollCsTo(${i})"></span>`).join('')
+        : '';
+    }
+
+    function scrollCsTo(idx) {
+      const track = document.getElementById('csTrack');
+      if (!track) return;
+      track.scrollTo({ left: track.clientWidth * idx, behavior: 'smooth' });
+      document.querySelectorAll('#csDots .dot-ind').forEach((d, i) => d.classList.toggle('active', i === idx));
+    }
+
+    setInterval(() => {
+      document.querySelectorAll('.cs-timer-pill[data-release]').forEach(el => {
+        const rel = Number(el.getAttribute('data-release')) || Date.now();
+        el.textContent = formatCountdown(Math.max(0, rel - Date.now()));
+      });
+    }, 1000);
+
+    function toggleRemindMe(csId) {
+      const me = getCurrentUser();
+      if (!me) {
+        showToast('🔔 Please Login to set a reminder');
+        showScreen('auth');
+        return;
+      }
+      const list = getComingSoonList();
+      const item = list.find(x => x.id === csId);
+      if (!item) return;
+      if (!Array.isArray(item.waitingUsers)) item.waitingUsers = [];
+      const idx = item.waitingUsers.indexOf(me);
+      if (idx >= 0) {
+        item.waitingUsers.splice(idx, 1);
+        showToast('Reminder removed');
+      } else {
+        item.waitingUsers.push(me);
+        showToast('🔔 Reminder set!');
+      }
+      saveComingSoonList(list);
+      renderComingSoon();
+      if (document.getElementById('comingSoonModal').classList.contains('open')) {
+        openComingSoonPreview(csId);
+      }
+    }
+
+    function openComingSoonPreview(csId) {
+      const cs = getComingSoonList().find(x => x.id === csId);
+      if (!cs) return;
+      const me = getCurrentUser();
+      const isCreatorOrOwner = isOwnerLoggedIn() || (me && me === cs.creatorEmail);
+      const reminded = me && Array.isArray(cs.waitingUsers) && cs.waitingUsers.includes(me);
+      const waiting = (cs.baseWaiting || 0) + (cs.waitingUsers ? cs.waitingUsers.length : 0);
+
+      document.getElementById('comingSoonModalBody').innerHTML = `
+        <div style="display:flex;gap:12px;margin-bottom:12px;">
+          <img src="${cs.cover}" style="width:94px;height:132px;border-radius:12px;object-fit:cover;flex-shrink:0;" />
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:17px;font-weight:800;margin-bottom:4px;">${escapeHtml(cs.title)}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${escapeHtml(cs.category)} • @${escapeHtml(creatorShortName(cs.creatorEmail))}</div>
+            <div style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:6px;">
+              Release: ${new Date(cs.releaseAt).toLocaleString()}
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">🔔 ${waiting} people waiting</div>
+          </div>
+        </div>
+        <p style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:14px;">${escapeHtml(cs.synopsis || 'An exciting new manga is coming soon!')}</p>
+        <button class="btn ${reminded ? 'btn-primary' : 'btn-soft'}" style="margin-bottom:8px;" onclick="toggleRemindMe('${cs.id}')">
+          ${reminded ? '✓ Reminded (Alert Active)' : '🔔 Remind Me'}
+        </button>
+        ${isCreatorOrOwner ? `
+          <button class="btn btn-primary" onclick="openLaunchComingSoon('${cs.id}')">
+            🚀 Publish Live Now (Chapter 1)
+          </button>
+        ` : ''}
+      `;
+      document.getElementById('comingSoonModal').classList.add('open');
+    }
+
+    function openLaunchComingSoon(csId) {
+      closeModal('comingSoonModal');
+      stagedPhotos.launch = [];
+      document.getElementById('launchCsId').value = csId;
+      document.getElementById('launchChPages').value = '';
+      renderStagedPreview('launch');
+      document.getElementById('launchComingSoonModal').classList.add('open');
+    }
+
+    async function confirmLaunchComingSoon() {
+      const csId = document.getElementById('launchCsId').value;
+      const chTitle = (document.getElementById('launchChTitle').value || 'Chapter 1: The Beginning').trim();
+      const files = document.getElementById('launchChPages').files;
+
+      const list = getComingSoonList();
+      const idx = list.findIndex(x => x.id === csId);
+      if (idx < 0) return;
+      const cs = list[idx];
+
+      let pages = [...stagedPhotos.launch];
+      if (files && files.length > 0) {
+        for (let i = 0; i < files.length; i++) {
+          const dataUrl = await uploadImageToStorage(files[i], 'pages', 720, 0.76);
+          if (dataUrl) pages.push(dataUrl);
+        }
+      }
+      if (!pages.length) {
+        pages = [
+          makeSvgPage(1, cs.title + ' - The Beginning!', '#0f172a'),
+          makeSvgPage(2, 'The adventure starts now!', '#1e293b')
+        ];
+      }
+
+      const mangas = getAllMangas();
+      const newMangaId = 'm_' + Date.now();
+      mangas.unshift({
+        id: newMangaId,
+        title: cs.title,
+        category: cs.category,
+        synopsis: cs.synopsis,
+        cover: cs.cover,
+        creatorEmail: cs.creatorEmail,
+        views: 1,
+        pinned: false,
+        createdAt: Date.now(),
+        chapters: [{
+          id: 'ch_' + Date.now(),
+          title: chTitle,
+          likes: 0,
+          likedBy: [],
+          comments: [],
+          pages
+        }]
+      });
+      saveAllMangas(mangas);
+
+      list.splice(idx, 1);
+      saveComingSoonList(list);
+      stagedPhotos.launch = [];
+
+      pushNotification(`🚀 "${cs.title}" is now live! Read Chapter 1 now.`, cs.creatorEmail, newMangaId);
+      closeModal('launchComingSoonModal');
+      showToast('🎉 Manga is now live!');
+      renderHome();
+    }
+
+    function renderContinueReading() {
+      const wrap = document.getElementById('continueReadingWrap');
+      if (!wrap) return;
+      try {
+        const last = JSON.parse(safeStore.get('mw_last_read') || 'null');
+        if (!last || !last.mangaId) {
+          wrap.innerHTML = '';
+          return;
+        }
+        const m = getAllMangas().find(x => x.id === last.mangaId);
+        if (!m || !m.chapters || !m.chapters[last.chapterIndex]) {
+          wrap.innerHTML = '';
+          return;
+        }
+        const ch = m.chapters[last.chapterIndex];
+        wrap.innerHTML = `
+          <div class="continue-card">
+            <img class="continue-thumb" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:10px;font-weight:800;color:var(--primary);letter-spacing:0.4px;">CONTINUE READING</div>
+              <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.title)}</div>
+              <div style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ch.title)}</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openReader('${m.id}', ${last.chapterIndex})">Resume →</button>
+          </div>
+        `;
+      } catch (e) {
+        wrap.innerHTML = '';
+      }
+    }
+
+    function renderHome() {
+      renderCategoryChips();
+      renderTrending();
+      renderComingSoon();
+      renderContinueReading();
+
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('sortSelect')?.value || 'popular';
+      let mangas = getAllMangas();
+
+      if (selectedCategory !== 'All') {
+        mangas = mangas.filter(m => String(m.category).toLowerCase() === selectedCategory.toLowerCase());
+      }
+      if (q) {
+        mangas = mangas.filter(m =>
+          String(m.title).toLowerCase().includes(q) ||
+          String(m.category).toLowerCase().includes(q) ||
+          String(m.creatorEmail).toLowerCase().includes(q)
+        );
+      }
+
+      if (sortBy === 'latest') {
+        mangas.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      } else if (sortBy === 'liked') {
+        const likesOf = m => (m.chapters || []).reduce((s, c) => s + (c.likes || 0), 0);
+        mangas.sort((a, b) => likesOf(b) - likesOf(a));
+      } else {
+        mangas.sort((a, b) => (b.views || 0) - (a.views || 0));
+      }
+
+      const grid = document.getElementById('mangaGrid');
+      const savedIds = getSavedIds();
+      const me = getCurrentUser();
+
+      if (!mangas.length) {
+        grid.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">No manga found in this category or search.</div>';
+        return;
+      }
+
+      grid.innerHTML = mangas.map((m, idx) => {
+        const isSaved = savedIds.includes(m.id);
+        const totalLikes = (m.chapters || []).reduce((s, c) => s + (c.likes || 0), 0);
+        const canManage = isOwnerLoggedIn() || (me && me === m.creatorEmail);
+        const isLeftCol = (idx % 2 === 0);
+        const isOwnCreator = me && normalizeEmail(me) === normalizeEmail(m.creatorEmail);
+        const followingCreator = isFollowingCreator(m.creatorEmail);
+        const creatorPic = getUserAvatar(m.creatorEmail);
+
+        return `
+          <div class="manga-card">
+            <div class="manga-cover-wrap" onclick="openMangaDetail('${m.id}')">
+              <img class="manga-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+              <span class="manga-cat-tag">${escapeHtml(m.category)}</span>
+            </div>
+            <button class="card-dots-btn" onclick="toggleCardMenu(event, 'menu_${m.id}')">⋮</button>
+            <div id="menu_${m.id}" class="dots-menu ${isLeftCol ? 'left-edge' : ''}">
+              <button class="dots-menu-item" onclick="toggleSaveManga('${m.id}')">
+                ${isSaved ? '✅ Saved' : '🔖 Save Manga'}
+              </button>
+              ${!isOwnCreator ? `
+                <button class="dots-menu-item" onclick="toggleFollowCreator('${escapeHtml(m.creatorEmail)}')">
+                  ${followingCreator ? '✓ Following Creator' : '+ Follow Creator'}
+                </button>
+              ` : ''}
+              <button class="dots-menu-item" onclick="openCreatorProfile('${escapeHtml(m.creatorEmail)}')">
+                👤 Creator Profile
+              </button>
+              ${canManage ? `
+                <button class="dots-menu-item" onclick="openEditMangaModal('${m.id}')">
+                  ✏️ Edit Manga
+                </button>
+                <button class="dots-menu-item" onclick="openAddChapterModal('${m.id}')">
+                  ➕ Add Chapter
+                </button>
+                <button class="dots-menu-item" style="color:#dc2626;" onclick="openDeleteMangaModal('${m.id}')">
+                  🗑️ Delete Manga
+                </button>
+              ` : ''}
+            </div>
+            <div class="manga-body" onclick="openMangaDetail('${m.id}')">
+              <div class="manga-title">${escapeHtml(m.title)}</div>
+              <div class="manga-meta">
+                <span style="display:inline-flex;align-items:center;gap:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;">
+                  ${creatorPic ? `<img src="${creatorPic}" style="width:14px;height:14px;border-radius:50%;object-fit:cover;flex-shrink:0;" />` : ''}
+                  @${escapeHtml(creatorShortName(m.creatorEmail))}
+                </span>
+                <span>❤️ ${formatCount(totalLikes)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCardMenu(e, menuId) {
+      e.stopPropagation();
+      const target = document.getElementById(menuId);
+      const wasOpen = target && target.classList.contains('open');
+      closeAllOverlays();
+      if (target && !wasOpen) target.classList.add('open');
+    }
+
+    function toggleSaveManga(mangaId) {
+      closeAllOverlays();
+      if (isGuest()) {
+        showToast('🔖 Please Login to save manga');
+        showScreen('auth');
+        return;
+      }
+      const ids = getSavedIds();
+      const idx = ids.indexOf(mangaId);
+      if (idx >= 0) {
+        ids.splice(idx, 1);
+        showToast('Removed from Saved');
+      } else {
+        ids.push(mangaId);
+        showToast('🔖 Added to Saved!');
+      }
+      setSavedIds(ids);
+      if (currentScreen === 'home') renderHome();
+      if (currentScreen === 'detail') renderDetail();
+      if (currentScreen === 'saved') renderSaved();
+    }
+
+    /* Edit & Delete Manga Modals */
+    function openEditMangaModal(mangaId) {
+      closeAllOverlays();
+      const m = getAllMangas().find(x => x.id === mangaId);
+      if (!m) return;
+      document.getElementById('editMangaId').value = m.id;
+      document.getElementById('editMangaTitle').value = m.title;
+      document.getElementById('editMangaSynopsis').value = m.synopsis || '';
+      document.getElementById('editMangaCoverFile').value = '';
+      const sel = document.getElementById('editMangaCategory');
+      sel.innerHTML = CATEGORIES.filter(c => c !== 'All').map(c =>
+        `<option value="${c}" ${c === m.category ? 'selected' : ''}>${c}</option>`
+      ).join('');
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    async function saveEditedManga() {
+      const id = document.getElementById('editMangaId').value;
+      const title = (document.getElementById('editMangaTitle').value || '').trim();
+      const category = document.getElementById('editMangaCategory').value;
+      const synopsis = (document.getElementById('editMangaSynopsis').value || '').trim();
+      const file = document.getElementById('editMangaCoverFile').files[0];
+
+      if (!title) {
+        showToast('⚠️ Manga title cannot be empty');
+        return;
+      }
+      const list = getAllMangas();
+      const m = list.find(x => x.id === id);
+      if (!m) return;
+      m.title = title;
+      m.category = category;
+      m.synopsis = synopsis;
+      if (file) {
+        const compressed = await uploadImageToStorage(file, 'covers', 560, 0.8);
+        if (compressed) m.cover = compressed;
+      }
+      saveAllMangas(list);
+      closeModal('editModal');
+      showToast('✅ Manga updated!');
+      if (currentScreen === 'detail') renderDetail();
+      else renderHome();
+    }
+
+    function openDeleteMangaModal(mangaId) {
+      closeAllOverlays();
+      const m = getAllMangas().find(x => x.id === mangaId);
+      if (!m) return;
+      document.getElementById('deleteMangaId').value = m.id;
+      document.getElementById('deleteModalText').textContent = `Are you sure you want to permanently delete "${m.title}"?`;
+      document.getElementById('deleteModal').classList.add('open');
+    }
+
+    function confirmDeleteManga() {
+      const id = document.getElementById('deleteMangaId').value;
+      const list = getAllMangas().filter(m => m.id !== id);
+      saveAllMangas(list);
+      closeModal('deleteModal');
+      showToast('🗑️ Manga deleted');
+      if (currentScreen === 'detail') showScreen('home', false);
+      else renderHome();
+    }
+
+    /* Manga Detail Screen */
+    function openMangaDetail(mangaId) {
+      activeMangaId = mangaId;
+      const mangas = getAllMangas();
+      const m = mangas.find(x => x.id === mangaId);
+      if (m) {
+        m.views = (m.views || 0) + 1;
+        saveAllMangas(mangas);
+      }
+      showScreen('detail', true);
+    }
+
+    function renderDetail() {
+      const m = getAllMangas().find(x => x.id === activeMangaId);
+      const box = document.getElementById('detailContent');
+      if (!m || !box) return;
+
+      document.getElementById('headerTitle').textContent = m.title;
+      const saved = getSavedIds().includes(m.id);
+      const me = getCurrentUser();
+      const canManage = isOwnerLoggedIn() || (me && normalizeEmail(me) === normalizeEmail(m.creatorEmail));
+      const isOwnCreator = me && normalizeEmail(me) === normalizeEmail(m.creatorEmail);
+      const verified = isCreatorVerified(m.creatorEmail);
+      const following = isFollowingCreator(m.creatorEmail);
+      const followerCount = getFollowersOf(m.creatorEmail).length;
+      const creatorPic = getUserAvatar(m.creatorEmail);
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="detail-hero">
+            <img class="detail-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+            <div style="flex:1;min-width:0;">
+              <span style="display:inline-block;font-size:11px;font-weight:700;background:var(--primary-soft);color:var(--primary);padding:3px 9px;border-radius:999px;margin-bottom:6px;">
+                ${escapeHtml(m.category)}
+              </span>
+              <h2 style="font-size:18px;font-weight:800;line-height:1.25;margin-bottom:6px;">${escapeHtml(m.title)}</h2>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <span class="creator-link" onclick="openCreatorProfile('${escapeHtml(m.creatorEmail)}')">
+                  ${creatorPic ? `<img class="mini-avatar-img" src="${creatorPic}" alt="Avatar" />` : ''}
+                  @${escapeHtml(creatorShortName(m.creatorEmail))}
+                  ${verified ? '<span class="verified-tick">✓</span>' : ''}
+                </span>
+                ${!isOwnCreator ? `
+                  <button class="btn ${following ? 'btn-soft' : 'btn-primary'} btn-xs" onclick="toggleFollowCreator('${escapeHtml(m.creatorEmail)}')">
+                    ${following ? '✓ Following' : '+ Follow'}
+                  </button>
+                ` : ''}
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);">
+                👁️ ${formatCount(m.views || 0)} Views • 👥 ${followerCount} Followers • ${(m.chapters || []).length} Ch
+              </div>
+            </div>
+          </div>
+
+          <p style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:12px;">
+            ${escapeHtml(m.synopsis || 'An exciting manga story.')}
+          </p>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" style="flex:1;" onclick="openReader('${m.id}', 0)">
+              📖 Start Reading
+            </button>
+            <button class="btn ${saved ? 'btn-soft' : 'btn-outline'} btn-sm" onclick="toggleSaveManga('${m.id}')">
+              ${saved ? '✅ Saved' : '🔖 Save'}
+            </button>
+            ${canManage ? `
+              <button class="btn btn-outline btn-sm" onclick="openEditMangaModal('${m.id}')">✏️</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="section-title">
+          <span>All Chapters (${(m.chapters || []).length})</span>
+          ${canManage ? `
+            <button class="btn btn-soft btn-sm" onclick="openAddChapterModal('${m.id}')">+ Add Chapter</button>
+          ` : ''}
+        </div>
+
+        ${(m.chapters || []).map((ch, idx) => `
+          <div class="chapter-item" onclick="openReader('${m.id}', ${idx})">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ch.title)}</div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
+                ${(ch.pages || []).length} Pages • ❤️ ${ch.likes || 0} • 💬 ${(ch.comments || []).length}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              ${canManage ? `
+                <button class="btn btn-soft btn-xs" onclick="event.stopPropagation();openAddPagesToChapterModal('${m.id}', ${idx})">+ Pages</button>
+              ` : ''}
+              <span style="color:var(--primary);font-weight:800;font-size:13px;">Read →</span>
+            </div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function openAddChapterModal(mangaId) {
+      closeAllOverlays();
+      stagedPhotos.newCh = [];
+      document.getElementById('addChMangaId').value = mangaId;
+      document.getElementById('newChTitleInput').value = '';
+      document.getElementById('newChFilesInput').value = '';
+      renderStagedPreview('newCh');
+      document.getElementById('addChapterModal').classList.add('open');
+    }
+
+    async function submitNewChapter() {
+      const mangaId = document.getElementById('addChMangaId').value;
+      const title = (document.getElementById('newChTitleInput').value || '').trim();
+      const files = document.getElementById('newChFilesInput').files;
+      if (!title) {
+        showToast('Please enter a chapter title');
+        return;
+      }
+      let pages = [...stagedPhotos.newCh];
+      if (files && files.length > 0) {
+        for (let i = 0; i < files.length; i++) {
+          const url = await uploadImageToStorage(files[i], 'pages', 720, 0.76);
+          if (url) pages.push(url);
+        }
+      }
+      if (!pages.length) {
+        showToast('Please select at least 1 page photo');
+        return;
+      }
+      const mangas = getAllMangas();
+      const m = mangas.find(x => x.id === mangaId);
+      if (!m) return;
+      m.chapters.push({
+        id: 'ch_' + Date.now(),
+        title,
+        likes: 0,
+        likedBy: [],
+        comments: [],
+        pages
+      });
+      saveAllMangas(mangas);
+      stagedPhotos.newCh = [];
+      pushNotification(`📖 New chapter "${title}" (${pages.length} pages) added to "${m.title}"!`, m.creatorEmail, m.id);
+      closeModal('addChapterModal');
+      showToast(`✅ Chapter added (${pages.length} pages)!`);
+      if (currentScreen === 'detail') renderDetail();
+    }
+
+    /* Add Multiple Photos to Existing Chapter Pages */
+    function openAddPagesToChapterModal(mangaId, chapterIdx) {
+      closeAllOverlays();
+      const m = getAllMangas().find(x => x.id === mangaId);
+      if (!m || !m.chapters || !m.chapters[chapterIdx]) return;
+      const ch = m.chapters[chapterIdx];
+
+      stagedPhotos.appendCh = [];
+      document.getElementById('appendPagesMangaId').value = mangaId;
+      document.getElementById('appendPagesChapterIdx').value = String(chapterIdx);
+      document.getElementById('appendPagesFileInput').value = '';
+      document.getElementById('addPagesModalHeader').textContent = `🖼️ ${ch.title}`;
+      document.getElementById('existingChapterPagesInfo').textContent =
+        `This chapter currently has ${(ch.pages || []).length} page(s). Select multiple new photos below to append.`;
+      renderStagedPreview('appendCh');
+      document.getElementById('addPagesToChapterModal').classList.add('open');
+    }
+
+    async function confirmAppendPagesToChapter() {
+      const mangaId = document.getElementById('appendPagesMangaId').value;
+      const chIdx = Number(document.getElementById('appendPagesChapterIdx').value);
+      const files = document.getElementById('appendPagesFileInput').files;
+
+      let newPages = [...stagedPhotos.appendCh];
+      if (files && files.length > 0) {
+        for (let i = 0; i < files.length; i++) {
+          const url = await uploadImageToStorage(files[i], 'pages', 720, 0.76);
+          if (url) newPages.push(url);
+        }
+      }
+
+      if (!newPages.length) {
+        showToast('⚠️ Please select at least 1 photo');
+        return;
+      }
+
+      const mangas = getAllMangas();
+      const m = mangas.find(x => x.id === mangaId);
+      if (!m || !m.chapters || !m.chapters[chIdx]) return;
+
+      if (!Array.isArray(m.chapters[chIdx].pages)) m.chapters[chIdx].pages = [];
+      m.chapters[chIdx].pages.push(...newPages);
+      saveAllMangas(mangas);
+      stagedPhotos.appendCh = [];
+
+      closeModal('addPagesToChapterModal');
+      showToast(`✅ Added ${newPages.length} new page(s)! (Total: ${m.chapters[chIdx].pages.length} pages)`);
+      if (currentScreen === 'detail') renderDetail();
+      if (currentScreen === 'reader') renderReader();
+    }
+
+    /* Reader Screen (with Guest 1-Page Free Mode & Minimal Icon-Only Like + Comment Popup) */
+    function openReader(mangaId, chapterIdx) {
+      activeMangaId = mangaId;
+      activeChapterIndex = chapterIdx;
+      safeStore.set('mw_last_read', JSON.stringify({ mangaId, chapterIndex: chapterIdx }));
+      showScreen('reader', true);
+    }
+
+    function renderReader() {
+      const m = getAllMangas().find(x => x.id === activeMangaId);
+      const box = document.getElementById('readerContent');
+      if (!m || !m.chapters || !m.chapters[activeChapterIndex] || !box) return;
+
+      const ch = m.chapters[activeChapterIndex];
+      document.getElementById('headerTitle').textContent = m.title;
+
+      const guest = isGuest();
+      const me = getCurrentUser();
+      const liked = me && Array.isArray(ch.likedBy) && ch.likedBy.includes(me);
+      const pages = ch.pages || [];
+      const visiblePages = guest ? pages.slice(0, 1) : pages;
+      const canManage = isOwnerLoggedIn() || (me && normalizeEmail(me) === normalizeEmail(m.creatorEmail));
+      const isOwnCreator = me && normalizeEmail(me) === normalizeEmail(m.creatorEmail);
+      const following = isFollowingCreator(m.creatorEmail);
+      const creatorPic = getUserAvatar(m.creatorEmail);
+
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ch.title)}</div>
+            <div style="font-size:12px;display:flex;align-items:center;gap:6px;margin-top:2px;">
+              <span class="creator-link" onclick="openCreatorProfile('${escapeHtml(m.creatorEmail)}')">
+                ${creatorPic ? `<img class="mini-avatar-img" src="${creatorPic}" alt="Avatar" />` : ''}
+                @${escapeHtml(creatorShortName(m.creatorEmail))}
+                ${isCreatorVerified(m.creatorEmail) ? '<span class="verified-tick">✓</span>' : ''}
+              </span>
+              ${!isOwnCreator ? `
+                <button class="btn ${following ? 'btn-soft' : 'btn-primary'} btn-xs" style="padding:2px 8px;font-size:10px;" onclick="toggleFollowCreator('${escapeHtml(m.creatorEmail)}')">
+                  ${following ? '✓ Following' : '+ Follow'}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            ${canManage ? `
+              <button class="btn btn-soft btn-xs" onclick="openAddPagesToChapterModal('${m.id}', ${activeChapterIndex})">+ Add Pages</button>
+            ` : ''}
+            <span style="font-size:11px;font-weight:700;color:var(--text-muted);">${visiblePages.length} / ${pages.length}</span>
+          </div>
+        </div>
+
+        <div class="reader-box">
+          ${visiblePages.map((src, i) => `
+            <img class="reader-page-img" src="${src}" alt="Page ${i + 1}" />
+            <div class="reader-page-caption">Page ${i + 1} / ${pages.length}</div>
+          `).join('')}
+
+          ${(guest && pages.length > 1) ? `
+            <div class="guest-lock-card">
+              <div style="font-size:28px;margin-bottom:6px;">🔒</div>
+              <div style="font-size:15px;font-weight:800;margin-bottom:6px;">Login to read the remaining ${pages.length - 1} page(s)</div>
+              <p style="font-size:12px;color:#cbd5e1;margin-bottom:14px;">The first page of every chapter is free in Guest mode. Create a free account or login to read the full chapter.</p>
+              <button class="btn btn-primary" onclick="unlockReaderWithAuth('${m.id}', ${activeChapterIndex})">Login / Sign Up</button>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Minimal Icon-Only Like & Comment Trigger Bar -->
+        <div class="reader-engage-bar">
+          <button class="engage-icon-btn" onclick="toggleChapterLike()">
+            <span id="readerLikeEmoji" class="engage-emoji">${liked ? '❤️' : '🤍'}</span>
+            <span id="readerLikeCount">${ch.likes || 0}</span>
+          </button>
+          <div style="width:1px;height:24px;background:var(--border);"></div>
+          <button class="engage-icon-btn" onclick="openChapterCommentModal()">
+            <span class="engage-emoji">💬</span>
+            <span id="readerCommentCount">${(ch.comments || []).length}</span>
+          </button>
+        </div>
+
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-outline" style="flex:1;" ${activeChapterIndex <= 0 ? 'disabled style="flex:1;opacity:0.45;"' : ''} onclick="openReader('${m.id}', ${activeChapterIndex - 1})">
+            ← Previous Chapter
+          </button>
+          <button class="btn btn-outline" style="flex:1;" ${activeChapterIndex >= m.chapters.length - 1 ? 'disabled style="flex:1;opacity:0.45;"' : ''} onclick="openReader('${m.id}', ${activeChapterIndex + 1})">
+            Next Chapter →
+          </button>
+        </div>
+      `;
+    }
+
+    function unlockReaderWithAuth(mangaId, chapterIndex) {
+      pendingAuthRedirect = { mangaId, chapterIndex };
+      showScreen('auth');
+    }
+
+    function toggleChapterLike() {
+      const me = getCurrentUser();
+      if (!me) {
+        showToast('❤️ Please Login to like chapters');
+        showScreen('auth');
+        return;
+      }
+      const mangas = getAllMangas();
+      const m = mangas.find(x => x.id === activeMangaId);
+      if (!m || !m.chapters[activeChapterIndex]) return;
+      const ch = m.chapters[activeChapterIndex];
+      if (!Array.isArray(ch.likedBy)) ch.likedBy = [];
+
+      const idx = ch.likedBy.indexOf(me);
+      if (idx >= 0) {
+        ch.likedBy.splice(idx, 1);
+        ch.likes = Math.max(0, (ch.likes || 1) - 1);
+      } else {
+        ch.likedBy.push(me);
+        ch.likes = (ch.likes || 0) + 1;
+      }
+      saveAllMangas(mangas);
+
+      const emojiEl = document.getElementById('readerLikeEmoji');
+      const countEl = document.getElementById('readerLikeCount');
+      if (emojiEl) {
+        emojiEl.textContent = idx >= 0 ? '🤍' : '❤️';
+        emojiEl.classList.add('pop');
+        setTimeout(() => emojiEl.classList.remove('pop'), 200);
+      }
+      if (countEl) countEl.textContent = String(ch.likes || 0);
+    }
+
+    function openChapterCommentModal() {
+      const m = getAllMangas().find(x => x.id === activeMangaId);
+      if (!m || !m.chapters[activeChapterIndex]) return;
+      const ch = m.chapters[activeChapterIndex];
+      const comments = ch.comments || [];
+
+      document.getElementById('commentModalTitle').textContent = `💬 Comments (${comments.length})`;
+      const listEl = document.getElementById('commentModalList');
+      if (!comments.length) {
+        listEl.innerHTML = '<div style="text-align:center;color:var(--text-muted);font-size:13px;padding:24px 0;">No comments yet. Be the first to comment!</div>';
+      } else {
+        listEl.innerHTML = comments.map(c => {
+          const cPic = getUserAvatar(c.user);
+          return `
+            <div style="background:var(--surface-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+              <div style="font-size:11px;font-weight:800;color:var(--primary);margin-bottom:3px;display:flex;align-items:center;gap:5px;">
+                ${cPic ? `<img src="${cPic}" style="width:16px;height:16px;border-radius:50%;object-fit:cover;" />` : ''}
+                @${escapeHtml(creatorShortName(c.user))}
+              </div>
+              <div style="font-size:13px;color:var(--text);line-height:1.4;">${escapeHtml(c.text)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('chapterCommentModal').classList.add('open');
+    }
+
+    function submitChapterComment() {
+      const me = getCurrentUser();
+      if (!me) {
+        closeModal('chapterCommentModal');
+        showToast('💬 Please Login to post a comment');
+        showScreen('auth');
+        return;
+      }
+      const inp = document.getElementById('commentModalInput');
+      const text = (inp.value || '').trim();
+      if (!text) return;
+
+      const mangas = getAllMangas();
+      const m = mangas.find(x => x.id === activeMangaId);
+      if (!m || !m.chapters[activeChapterIndex]) return;
+      const ch = m.chapters[activeChapterIndex];
+      if (!Array.isArray(ch.comments)) ch.comments = [];
+
+      ch.comments.push({ id: 'cm_' + Date.now(), user: me, text });
+      saveAllMangas(mangas);
+      inp.value = '';
+
+      const countEl = document.getElementById('readerCommentCount');
+      if (countEl) countEl.textContent = String(ch.comments.length);
+      openChapterCommentModal();
+      showToast('💬 Comment posted!');
+    }
+
+    /* Creator Public Profile View & Follow System */
+    function openCreatorProfile(creatorEmail) {
+      if (!creatorEmail) return;
+      closeAllOverlays();
+      activeCreatorEmail = creatorEmail;
+      showScreen('creatorProfile', true);
+    }
+
+    function toggleFollowCreator(creatorEmail) {
+      closeAllOverlays();
+      const me = getCurrentUser();
+      if (!me) {
+        showToast('Please Login to follow creators');
+        showScreen('auth');
+        return;
+      }
+      if (normalizeEmail(me) === normalizeEmail(creatorEmail)) return;
+      const map = getFollowMap();
+      if (!Array.isArray(map[me])) map[me] = [];
+      const idx = map[me].map(normalizeEmail).indexOf(normalizeEmail(creatorEmail));
+      if (idx >= 0) {
+        map[me].splice(idx, 1);
+        showToast('Unfollowed @' + creatorShortName(creatorEmail));
+      } else {
+        map[me].push(creatorEmail);
+        showToast('✓ Following @' + creatorShortName(creatorEmail));
+        pushNotification(`👤 @${creatorShortName(me)} started following @${creatorShortName(creatorEmail)}!`, creatorEmail, null);
+      }
+      saveFollowMap(map);
+      if (currentScreen === 'creatorProfile') renderCreatorProfile();
+      if (currentScreen === 'detail') renderDetail();
+      if (currentScreen === 'reader') renderReader();
+      if (currentScreen === 'profile') renderProfile();
+      if (currentScreen === 'home') renderHome();
+    }
+
+    function renderCreatorProfile() {
+      const email = activeCreatorEmail;
+      const box = document.getElementById('creatorProfileContent');
+      if (!email || !box) return;
+
+      const mangas = getAllMangas().filter(m => normalizeEmail(m.creatorEmail) === normalizeEmail(email));
+      const followers = getFollowersOf(email);
+      const following = isFollowingCreator(email);
+      const me = getCurrentUser();
+      const verified = isCreatorVerified(email);
+      const creatorPic = getUserAvatar(email);
+
+      box.innerHTML = `
+        <div class="card" style="text-align:center;">
+          <div class="profile-avatar" style="cursor:default;">
+            ${creatorPic
+              ? `<img src="${creatorPic}" alt="Creator Avatar" />`
+              : escapeHtml(creatorShortName(email).slice(0, 1).toUpperCase())}
+          </div>
+          <div style="font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:3px;">
+            @${escapeHtml(creatorShortName(email))}
+            ${verified ? '<span class="verified-tick">✓</span>' : ''}
+          </div>
+          <div class="profile-email">${escapeHtml(email)}</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+            <div class="stat-tile">
+              <div class="stat-num">${mangas.length}</div>
+              <div class="stat-lbl">Uploaded Manga</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-num">${followers.length}</div>
+              <div class="stat-lbl">Followers</div>
+            </div>
+          </div>
+
+          ${(!me || normalizeEmail(me) !== normalizeEmail(email)) ? `
+            <button class="btn ${following ? 'btn-soft' : 'btn-primary'}" onclick="toggleFollowCreator('${escapeHtml(email)}')">
+              ${following ? '✓ Following' : '+ Follow Creator'}
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="section-title">
+          <span>📚 Uploaded Manga (${mangas.length})</span>
+        </div>
+
+        ${mangas.length ? `
+          <div class="manga-grid">
+            ${mangas.map(m => {
+              const totalLikes = (m.chapters || []).reduce((s, c) => s + (c.likes || 0), 0);
+              return `
+                <div class="manga-card" onclick="openMangaDetail('${m.id}')">
+                  <div class="manga-cover-wrap">
+                    <img class="manga-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+                    <span class="manga-cat-tag">${escapeHtml(m.category)}</span>
+                  </div>
+                  <div class="manga-body">
+                    <div class="manga-title">${escapeHtml(m.title)}</div>
+                    <div class="manga-meta">
+                      <span>${(m.chapters || []).length} Ch</span>
+                      <span>❤️ ${formatCount(totalLikes)}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '<div class="card" style="text-align:center;color:var(--text-muted);">This creator has not uploaded any manga yet.</div>'}
+      `;
+    }
+
+    /* Saved Screen (Shows "No empty" when user has not saved any manga) */
+    function renderSaved() {
+      const box = document.getElementById('savedContent');
+      if (!box) return;
+      if (isGuest()) {
+        box.innerHTML = `
+          <div class="card" style="text-align:center;padding:24px 16px;">
+            <div style="font-size:32px;margin-bottom:8px;">🔖</div>
+            <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">Login to View Saved Manga</h3>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Sign in to your account to bookmark and view your favorite manga.</p>
+            <button class="btn btn-primary" onclick="showScreen('auth')">Login / Sign Up</button>
+          </div>
+        `;
+        return;
+      }
+
+      const ids = getSavedIds();
+      const savedMangas = getAllMangas().filter(m => ids.includes(m.id));
+      if (!savedMangas.length) {
+        box.innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);font-size:14px;font-weight:700;padding:26px 16px;">No empty</div>';
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="manga-grid">
+          ${savedMangas.map(m => `
+            <div class="manga-card" onclick="openMangaDetail('${m.id}')">
+              <div class="manga-cover-wrap">
+                <img class="manga-cover" src="${m.cover}" alt="${escapeHtml(m.title)}" />
+                <span class="manga-cat-tag">${escapeHtml(m.category)}</span>
+              </div>
+              <div class="manga-body">
+                <div class="manga-title">${escapeHtml(m.title)}</div>
+                <div class="manga-meta">
+                  <span>@${escapeHtml(creatorShortName(m.creatorEmail))}</span>
+                  <span style="color:#dc2626;font-weight:700;" onclick="event.stopPropagation();toggleSaveManga('${m.id}')">Remove</span>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* Add Manga Screen */
+    function setAddMode(mode) {
+      addMangaMode = mode;
+      renderAddScreen();
+    }
+
+    function setQuickSchedule(hours) {
+      const dt = new Date(Date.now() + hours * 3600 * 1000);
+      const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const inp = document.getElementById('csReleaseInput');
+      if (inp) inp.value = localIso;
+    }
+
+    function renderAddScreen() {
+      const box = document.getElementById('addContent');
+      if (!box) return;
+      const me = getCurrentUser();
+      if (!me) {
+        box.innerHTML = `
+          <div class="card" style="text-align:center;padding:24px 16px;">
+            <div style="font-size:32px;margin-bottom:8px;">➕</div>
+            <h3 style="font-size:17px;font-weight:800;margin-bottom:6px;">Login to Upload Manga</h3>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">Please Login or Sign Up to publish manga or schedule a Coming Soon release.</p>
+            <button class="btn btn-primary" onclick="showScreen('auth')">Login / Sign Up</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (getBlockedCreators().includes(normalizeEmail(me))) {
+        box.innerHTML = '<div class="card" style="text-align:center;color:#dc2626;font-weight:700;">⚠️ Your upload access has been temporarily disabled by the Owner.</div>';
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="card">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <button class="btn ${addMangaMode === 'live' ? 'btn-primary' : 'btn-outline'} btn-sm" style="width:100%;" onclick="setAddMode('live')">
+              📖 Publish Now
+            </button>
+            <button class="btn ${addMangaMode === 'coming' ? 'btn-primary' : 'btn-outline'} btn-sm" style="width:100%;" onclick="setAddMode('coming')">
+              ⏳ Coming Soon
+            </button>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Manga Title</label>
+            <input id="addTitle" class="input-field" type="text" placeholder="e.g., Shadow Emperor" />
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Category</label>
+            <select id="addCategory" class="select-field">
+              ${CATEGORIES.filter(c => c !== 'All').map(c => `<option value="${c}">${c}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Synopsis</label>
+            <textarea id="addSynopsis" class="textarea-field" rows="2" placeholder="Write a short summary of the story..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">Cover Image</label>
+            <input id="addCoverFile" class="input-field" type="file" accept="image/*" />
+          </div>
+
+          ${addMangaMode === 'live' ? `
+            <div class="input-group">
+              <label class="input-label">Chapter 1 Title</label>
+              <input id="addCh1Title" class="input-field" type="text" value="Chapter 1: The Beginning" />
+            </div>
+            <div class="input-group">
+              <label class="input-label">Select Manga Pages (Single or Multiple Photos)</label>
+              <input id="addPagesFiles" class="input-field" type="file" accept="image/*" multiple onchange="handleStageFiles('addManga', this)" />
+              <div id="addMangaStagedWrap"></div>
+            </div>
+            <button class="btn btn-primary" onclick="submitNewManga()">🚀 Publish Manga</button>
+          ` : `
+            <div class="input-group">
+              <label class="input-label">Select Release Date &amp; Time</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                <button type="button" class="cat-chip" onclick="setQuickSchedule(1)">+1 Hour</button>
+                <button type="button" class="cat-chip" onclick="setQuickSchedule(6)">+6 Hours</button>
+                <button type="button" class="cat-chip" onclick="setQuickSchedule(24)">+24 Hours</button>
+                <button type="button" class="cat-chip" onclick="setQuickSchedule(72)">+3 Days</button>
+              </div>
+              <input id="csReleaseInput" class="input-field" type="datetime-local" />
+            </div>
+            <button class="btn btn-primary" onclick="submitComingSoonManga()">⏳ Add to Coming Soon</button>
+          `}
+        </div>
+      `;
+      renderStagedPreview('addManga');
+    }
+
+    async function submitNewManga() {
+      const me = getCurrentUser();
+      if (!me) return;
+      const title = (document.getElementById('addTitle').value || '').trim();
+      const category = document.getElementById('addCategory').value || 'Action';
+      const synopsis = (document.getElementById('addSynopsis').value || '').trim();
+      const coverFile = document.getElementById('addCoverFile').files[0];
+      const chTitle = (document.getElementById('addCh1Title').value || 'Chapter 1: The Beginning').trim();
+      const pageFiles = document.getElementById('addPagesFiles').files;
+
+      if (!title) {
+        showToast('⚠️ Please enter a manga title');
+        return;
+      }
+
+      let coverUrl = makeSvgCover(title, category.toUpperCase(), '#1d4ed8', '#0f172a');
+      if (coverFile) {
+        const compressed = await uploadImageToStorage(coverFile, 'covers', 560, 0.8);
+        if (compressed) coverUrl = compressed;
+      }
+
+      let pages = [...stagedPhotos.addManga];
+      if (pageFiles && pageFiles.length > 0) {
+        for (let i = 0; i < pageFiles.length; i++) {
+          const p = await uploadImageToStorage(pageFiles[i], 'pages', 720, 0.76);
+          if (p) pages.push(p);
+        }
+      }
+      if (!pages.length) {
+        pages = [makeSvgPage(1, title + ' - Chapter 1', '#0f172a')];
+      }
+
+      const mangas = getAllMangas();
+      const newId = 'm_' + Date.now();
+      mangas.unshift({
+        id: newId,
+        title,
+        category,
+        synopsis: synopsis || 'An exciting new manga series.',
+        cover: coverUrl,
+        creatorEmail: me,
+        views: 1,
+        pinned: false,
+        createdAt: Date.now(),
+        chapters: [{
+          id: 'ch_' + Date.now(),
+          title: chTitle,
+          likes: 0,
+          likedBy: [],
+          comments: [],
+          pages
+        }]
+      });
+      saveAllMangas(mangas);
+      stagedPhotos.addManga = [];
+      pushNotification(`🆕 @${creatorShortName(me)} published a new manga "${title}" (${pages.length} pages)!`, me, newId);
+      showToast(`🎉 Manga published (${pages.length} pages)!`);
+      showScreen('home', false);
+    }
+
+    async function submitComingSoonManga() {
+      const me = getCurrentUser();
+      if (!me) return;
+      const title = (document.getElementById('addTitle').value || '').trim();
+      const category = document.getElementById('addCategory').value || 'Action';
+      const synopsis = (document.getElementById('addSynopsis').value || '').trim();
+      const coverFile = document.getElementById('addCoverFile').files[0];
+      const relStr = document.getElementById('csReleaseInput').value;
+
+      if (!title) {
+        showToast('⚠️ Please enter a manga title');
+        return;
+      }
+      const releaseAt = relStr ? new Date(relStr).getTime() : (Date.now() + 6 * 3600 * 1000);
+      let coverUrl = makeSvgCover(title, 'COMING SOON', '#312e81', '#0f172a');
+      if (coverFile) {
+        const compressed = await uploadImageToStorage(coverFile, 'covers', 560, 0.8);
+        if (compressed) coverUrl = compressed;
+      }
+
+      const list = getComingSoonList();
+      list.unshift({
+        id: 'cs_' + Date.now(),
+        title,
+        category,
+        synopsis: synopsis || 'Coming soon!',
+        cover: coverUrl,
+        creatorEmail: me,
+        releaseAt,
+        waitingUsers: [],
+        baseWaiting: 1
+      });
+      saveComingSoonList(list);
+      pushNotification(`⏳ @${creatorShortName(me)}'s upcoming manga "${title}" is Coming Soon!`, me, null);
+      showToast('⏳ Added to Coming Soon banner!');
+      showScreen('home', false);
+    }
+
+    /* Profile Screen with User Profile Photo & Supabase Connector */
+    function renderProfile() {
+      const box = document.getElementById('profileContent');
+      if (!box) return;
+      const currentTheme = safeStore.get('mw_theme') || 'light';
+      const themes = [
+        { key: 'light', label: '☀️ Classic Light' },
+        { key: 'glass', label: '💎 Glass Grid' },
+        { key: 'dark', label: '🌙 Midnight Dark' },
+        { key: 'neon', label: '⚡ Cyber Neon' },
+        { key: 'paper', label: '📜 Manga Paper' }
+      ];
+
+      const themeSwitcherHtml = `
+        <button class="theme-accordion-btn" onclick="document.getElementById('themeOptsBox').classList.toggle('open')">
+          <span>🎨 Theme</span>
+          <span>▾</span>
+        </button>
+        <div id="themeOptsBox" class="theme-options">
+          ${themes.map(t => `
+            <button class="theme-opt ${currentTheme === t.key ? 'active' : ''}" onclick="applyTheme('${t.key}')">${t.label}</button>
+          `).join('')}
+        </div>
+
+      `;
+
+      if (isGuest()) {
+        box.innerHTML = `
+          <div class="card" style="text-align:center;">
+            <div class="profile-avatar-wrap">
+              <div class="profile-avatar" style="cursor:default;">👤</div>
+            </div>
+            <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Guest Reader</div>
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;">
+              Create an account to upload manga, set your profile photo, follow creators, and unlock all chapters.
+            </p>
+            <button class="btn btn-primary" onclick="showScreen('auth')">Login / Sign Up</button>
+          </div>
+          ${themeSwitcherHtml}
+        `;
+        return;
+      }
+
+      const ownerMode = isOwnerLoggedIn();
+      const me = getCurrentUser();
+      const avatarUrl = getUserAvatar(me);
+      const myMangas = getAllMangas().filter(m => m.creatorEmail === me);
+      const savedCount = getSavedIds().length;
+      const followers = getFollowersOf(me);
+      const following = getFollowingOf(me);
+
+      box.innerHTML = `
+        <div class="card">
+          <div class="profile-avatar-wrap" onclick="triggerProfilePhotoSelect()">
+            <div class="profile-avatar">
+              ${avatarUrl
+                ? `<img src="${avatarUrl}" alt="Profile Photo" />`
+                : (ownerMode ? '👑' : '👤')}
+            </div>
+            <span class="avatar-cam-badge" title="Change Profile Photo">📷</span>
+          </div>
+
+          <div class="avatar-actions-row">
+            <button type="button" class="btn btn-soft btn-xs" onclick="triggerProfilePhotoSelect()">
+              📷 ${avatarUrl ? 'Change Photo' : 'Add Profile Photo'}
+            </button>
+            ${avatarUrl ? `
+              <button type="button" class="btn btn-danger btn-xs" onclick="removeMyProfilePhoto()">Remove</button>
+            ` : ''}
+          </div>
+
+          <div class="profile-email">
+            ${ownerMode ? '👑 Owner Account (ID: 00780)' : escapeHtml(me)}
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-tile" onclick="openMyMangasModal()">
+              <div class="stat-num">${myMangas.length}</div>
+              <div class="stat-lbl">Manga</div>
+            </div>
+            <div class="stat-tile" onclick="switchTab('saved')">
+              <div class="stat-num">${savedCount}</div>
+              <div class="stat-lbl">Save</div>
+            </div>
+            <div class="stat-tile" onclick="openFollowListModal('followers')">
+              <div class="stat-num">${followers.length}</div>
+              <div class="stat-lbl">Followers</div>
+            </div>
+            <div class="stat-tile" onclick="openFollowListModal('following')">
+              <div class="stat-num">${following.length}</div>
+              <div class="stat-lbl">Following</div>
+            </div>
+          </div>
+
+          ${following.length ? `
+            <div style="margin-bottom:12px;">
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Following Creators (Tap to view their manga):</div>
+              <div class="chip-row">
+                ${following.map(c => {
+                  const fPic = getUserAvatar(c);
+                  return `
+                    <span class="creator-pill" onclick="openCreatorProfile('${escapeHtml(c)}')">
+                      ${fPic ? `<img src="${fPic}" style="width:16px;height:16px;border-radius:50%;object-fit:cover;" />` : ''}
+                      @${escapeHtml(creatorShortName(c))}
+                    </span>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.45;">
+              Tap Following to view any creator's profile and read all their manga.
+            </div>
+          `}
+
+          <button class="btn" style="background:#dc2626;color:#fff;" onclick="logoutUser()">Logout</button>
+        </div>
+
+        ${themeSwitcherHtml}
+
+        ${ownerMode ? `
+          <button class="theme-accordion-btn" style="border-color:#93c5fd;background:#eff6ff;" onclick="openOwnerPanel()">
+            <span style="color:#1d4ed8;">👑 Owner Panel</span>
+            <span style="font-size:11px;background:#dcfce7;color:#15803d;padding:3px 9px;border-radius:999px;">🔓 Unlocked</span>
+          </button>
+        ` : ''}
+      `;
+    }
+
+    function openMyMangasModal() {
+      const me = getCurrentUser();
+      if (!me) return;
+      const myMangas = getAllMangas().filter(m => m.creatorEmail === me);
+      const body = document.getElementById('myMangasModalBody');
+      if (!myMangas.length) {
+        body.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px;">You have not uploaded any manga yet.</div>';
+      } else {
+        body.innerHTML = myMangas.map(m => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:var(--surface-soft);margin-bottom:8px;gap:8px;">
+            <div style="min-width:0;flex:1;cursor:pointer;" onclick="openMangaDetail('${m.id}')">
+              <div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.title)}</div>
+              <div style="font-size:11px;color:var(--text-muted);">${(m.chapters || []).length} Chapters • 👁️ ${m.views || 0}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="openEditMangaModal('${m.id}')">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="openDeleteMangaModal('${m.id}')">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('myMangasModal').classList.add('open');
+    }
+
+    function openFollowListModal(type) {
+      const me = getCurrentUser();
+      if (!me) return;
+      const list = type === 'followers' ? getFollowersOf(me) : getFollowingOf(me);
+      document.getElementById('followModalTitle').textContent = type === 'followers'
+        ? `Followers (${list.length})`
+        : `Following (${list.length})`;
+
+      const body = document.getElementById('followModalList');
+      if (!list.length) {
+        body.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px;">
+          ${type === 'followers' ? 'No followers yet.' : 'You are not following any creators yet.'}
+        </div>`;
+      } else {
+        body.innerHTML = list.map(u => {
+          const isFol = isFollowingCreator(u);
+          const uPic = getUserAvatar(u);
+          return `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:var(--surface-soft);margin-bottom:8px;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer;" onclick="openCreatorProfile('${escapeHtml(u)}')">
+                ${uPic ? `<img src="${uPic}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;" />` : ''}
+                <div style="min-width:0;">
+                  <div style="font-size:14px;font-weight:800;color:var(--primary);">@${escapeHtml(creatorShortName(u))} →</div>
+                  <div style="font-size:11px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;">${escapeHtml(u)}</div>
+                </div>
+              </div>
+              <button class="btn ${isFol ? 'btn-soft' : 'btn-primary'} btn-sm" onclick="toggleFollowCreator('${escapeHtml(u)}');openFollowListModal('${type}')">
+                ${isFol ? '✓ Following' : '+ Follow Back'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('followModal').classList.add('open');
+    }
+
+    /* Owner Control Panel (Strictly accessible only when isOwnerLoggedIn() === true) */
+    function openOwnerPanel() {
+      if (!isOwnerLoggedIn()) return;
+      switchOwnerTab('trending');
+      document.getElementById('ownerPanelModal').classList.add('open');
+    }
+
+    function switchOwnerTab(tab) {
+      if (!isOwnerLoggedIn()) return;
+      activeOwnerTab = tab;
+      document.querySelectorAll('#ownerPanelModal .cat-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.id === 'otab-' + tab);
+      });
+      renderOwnerPanelBody();
+    }
+
+    async function handleNoticePhotoSelect(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const compressed = await uploadImageToStorage(file, 'notices', 720, 0.78);
+      if (compressed) {
+        stagedNoticePhoto = compressed;
+        renderOwnerPanelBody();
+      }
+    }
+
+    function clearNoticePhoto() {
+      stagedNoticePhoto = '';
+      renderOwnerPanelBody();
+    }
+
+    function renderOwnerPanelBody() {
+      if (!isOwnerLoggedIn()) return;
+      const body = document.getElementById('ownerPanelBody');
+      const mangas = getAllMangas();
+      const csList = getComingSoonList();
+      const accounts = getAccounts();
+      const verified = getVerifiedCreators();
+      const blocked = getBlockedCreators();
+      const banned = getBannedUsers();
+
+      if (activeOwnerTab === 'trending') {
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Pin or Unpin any manga at the top of the Trending banner:</div>
+          ${mangas.map(m => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:var(--surface-soft);margin-bottom:8px;gap:8px;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.title)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">@${escapeHtml(creatorShortName(m.creatorEmail))}</div>
+              </div>
+              <button class="btn ${m.pinned ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="ownerTogglePin('${m.id}')">
+                ${m.pinned ? '📌 Pinned' : 'Pin Trending'}
+              </button>
+            </div>
+          `).join('')}
+        `;
+      } else if (activeOwnerTab === 'creators') {
+        const regEmails = accounts.map(a => normalizeEmail(a.email));
+        const allUsers = Array.from(new Set([
+          ...regEmails,
+          ...banned,
+          ...mangas.map(m => normalizeEmail(m.creatorEmail))
+        ])).filter(u => u && u !== OWNER_FIXED_ID);
+
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+            Verify, toggle upload access, Ban, or Permanently Delete any user:
+          </div>
+          ${!allUsers.length ? '<div style="text-align:center;color:var(--text-muted);padding:16px;">No users found.</div>' : ''}
+          ${allUsers.map(c => {
+            const isVer = verified.includes(c);
+            const isBlk = blocked.includes(c);
+            const isBan = banned.includes(c);
+            const isReg = regEmails.includes(c);
+            return `
+              <div style="padding:11px;border-radius:12px;background:var(--surface-soft);border:1px solid ${isBan ? '#fca5a5' : 'var(--border)'};margin-bottom:9px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                  <div style="font-size:13px;font-weight:800;word-break:break-all;">
+                    @${escapeHtml(creatorShortName(c))} <span style="font-weight:500;color:var(--text-muted);">(${escapeHtml(c)})</span>
+                  </div>
+                  <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:${isBan ? '#fee2e2' : '#dcfce7'};color:${isBan ? '#dc2626' : '#15803d'};flex-shrink:0;">
+                    ${isBan ? '🚫 BANNED' : (isReg ? '🟢 Active' : 'Demo')}
+                  </span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn ${isVer ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="ownerToggleVerify('${escapeHtml(c)}')">
+                    ${isVer ? '✓ Verified' : 'Verify (✓)'}
+                  </button>
+                  <button class="btn ${isBlk ? 'btn-warn' : 'btn-outline'} btn-sm" onclick="ownerToggleBlock('${escapeHtml(c)}')">
+                    ${isBlk ? 'Upload Off' : 'Allow Upload'}
+                  </button>
+                  <button class="btn ${isBan ? 'btn-soft' : 'btn-warn'} btn-sm" onclick="ownerToggleBanUser('${escapeHtml(c)}')">
+                    ${isBan ? '✅ Unban' : '🚫 Ban User'}
+                  </button>
+                  <button class="btn btn-danger btn-sm" onclick="ownerDeleteUserAccount('${escapeHtml(c)}')">
+                    🗑️ Delete User
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+      } else if (activeOwnerTab === 'content') {
+        body.innerHTML = `
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Live Manga (${mangas.length}) &amp; Coming Soon (${csList.length})</div>
+          ${mangas.map(m => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:12px;background:var(--surface-soft);margin-bottom:8px;gap:8px;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(m.title)}</div>
+                <div style="font-size:11px;color:var(--text-muted);">@${escapeHtml(creatorShortName(m.creatorEmail))} • ${(m.chapters || []).length} Ch</div>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="ownerDeleteManga('${m.id}')">Delete</button>
+            </div>
+          `).join('')}
+        `;
+      } else if (activeOwnerTab === 'notice') {
+        body.innerHTML = `
+          <div class="input-group">
+            <label class="input-label">Send a broadcast announcement to all users' Notification Bell</label>
+            <textarea id="ownerBroadcastText" class="textarea-field" rows="3" placeholder="e.g., Mega Manga Event launching this Sunday!"></textarea>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Attach Notice Photo (Optional)</label>
+            <input id="ownerNoticePhotoInput" class="input-field" type="file" accept="image/*" onchange="handleNoticePhotoSelect(this)" />
+            ${stagedNoticePhoto ? `
+              <div style="margin-top:8px;position:relative;display:inline-block;">
+                <img src="${stagedNoticePhoto}" alt="Notice Preview" style="max-height:130px;border-radius:10px;border:1px solid var(--border);display:block;" />
+                <button type="button" class="btn btn-danger btn-xs" style="margin-top:6px;" onclick="clearNoticePhoto()">✕ Remove Photo</button>
+              </div>
+            ` : ''}
+          </div>
+          <button class="btn btn-primary" onclick="ownerSendBroadcast()">📢 Send Notice</button>
+        `;
+      } else if (activeOwnerTab === 'password') {
+        body.innerHTML = `
+          <div class="input-group">
+            <label class="input-label">Set New Owner Password (Owner ID: 00780)</label>
+            <input id="ownerNewPassInput" class="input-field" type="text" placeholder="Enter new password..." />
+          </div>
+          <button class="btn btn-primary" onclick="ownerUpdatePassword()">🔐 Update Password</button>
+        `;
+      }
+    }
+
+    function ownerTogglePin(mangaId) {
+      if (!isOwnerLoggedIn()) return;
+      const list = getAllMangas();
+      const m = list.find(x => x.id === mangaId);
+      if (m) m.pinned = !m.pinned;
+      saveAllMangas(list);
+      renderOwnerPanelBody();
+      if (currentScreen === 'home') renderHome();
+    }
+
+    function ownerToggleVerify(email) {
+      if (!isOwnerLoggedIn()) return;
+      const e = normalizeEmail(email);
+      const list = getVerifiedCreators();
+      const idx = list.indexOf(e);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(e);
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_verified_creators', serialized);
+      pushKeyToSupabase('mw_verified_creators', serialized);
+      renderOwnerPanelBody();
+    }
+
+    function ownerToggleBlock(email) {
+      if (!isOwnerLoggedIn()) return;
+      const e = normalizeEmail(email);
+      const list = getBlockedCreators();
+      const idx = list.indexOf(e);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(e);
+      const serialized = JSON.stringify(list);
+      safeStore.set('mw_blocked_creators', serialized);
+      pushKeyToSupabase('mw_blocked_creators', serialized);
+      renderOwnerPanelBody();
+    }
+
+    function ownerToggleBanUser(email) {
+      if (!isOwnerLoggedIn()) return;
+      const e = normalizeEmail(email);
+      if (!e || e === OWNER_FIXED_ID) return;
+      const list = getBannedUsers();
+      const idx = list.indexOf(e);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        saveBannedUsers(list);
+        showToast(`✅ Unbanned @${creatorShortName(e)}`);
+      } else {
+        list.push(e);
+        saveBannedUsers(list);
+        if (normalizeEmail(safeStore.get('mw_current_user')) === e) {
+          safeStore.remove('mw_current_user');
+        }
+        showToast(`🚫 Banned @${creatorShortName(e)}! They will now see the Login page.`);
+      }
+      renderOwnerPanelBody();
+    }
+
+    function ownerDeleteUserAccount(email) {
+      if (!isOwnerLoggedIn()) return;
+      const e = normalizeEmail(email);
+      if (!e || e === OWNER_FIXED_ID) return;
+
+      const updatedAccounts = getAccounts().filter(a => normalizeEmail(a.email) !== e);
+      saveAccounts(updatedAccounts);
+
+      const verStr = JSON.stringify(getVerifiedCreators().filter(x => x !== e));
+      safeStore.set('mw_verified_creators', verStr);
+      pushKeyToSupabase('mw_verified_creators', verStr);
+
+      const blkStr = JSON.stringify(getBlockedCreators().filter(x => x !== e));
+      safeStore.set('mw_blocked_creators', blkStr);
+      pushKeyToSupabase('mw_blocked_creators', blkStr);
+
+      saveBannedUsers(getBannedUsers().filter(x => x !== e));
+      setUserAvatar(e, '');
+
+      const fmap = getFollowMap();
+      delete fmap[e];
+      Object.keys(fmap).forEach(k => {
+        if (Array.isArray(fmap[k])) fmap[k] = fmap[k].filter(x => normalizeEmail(x) !== e);
+      });
+      saveFollowMap(fmap);
+
+      const delList = getDeletedUsers();
+      if (!delList.includes(e)) {
+        delList.push(e);
+        saveDeletedUsers(delList);
+      }
+
+      if (normalizeEmail(safeStore.get('mw_current_user')) === e) {
+        safeStore.remove('mw_current_user');
+      }
+
+      showToast(`🗑️ User @${creatorShortName(e)} deleted`);
+      renderOwnerPanelBody();
+    }
+
+    function ownerDeleteManga(mangaId) {
+      if (!isOwnerLoggedIn()) return;
+      saveAllMangas(getAllMangas().filter(m => m.id !== mangaId));
+      renderOwnerPanelBody();
+      if (currentScreen === 'home') renderHome();
+      showToast('🗑️ Content removed');
+    }
+
+    function ownerSendBroadcast() {
+      if (!isOwnerLoggedIn()) return;
+      const txt = (document.getElementById('ownerBroadcastText').value || '').trim();
+      if (!txt && !stagedNoticePhoto) {
+        showToast('⚠️ Please enter a notice or attach a photo');
+        return;
+      }
+      pushNotification('📢 Owner Notice: ' + (txt || 'New Announcement'), null, null, stagedNoticePhoto);
+      stagedNoticePhoto = '';
+      renderOwnerPanelBody();
+      showToast('📢 Notice sent to all users!');
+    }
+
+    function ownerUpdatePassword() {
+      if (!isOwnerLoggedIn()) return;
+      const np = (document.getElementById('ownerNewPassInput').value || '').trim();
+      if (np.length < 3) {
+        showToast('Please enter at least 3 characters');
+        return;
+      }
+      setOwnerPassword(np);
+      document.getElementById('ownerNewPassInput').value = '';
+      showToast('🔐 Owner Password updated successfully!');
+    }
+
+    /* Real-time Cross-Tab Storage Sync for Instant Ban / Delete Redirect */
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === 'mw_banned_users' || ev.key === 'mw_deleted_users' || ev.key === 'mw_accounts') {
+        enforceCurrentSessionIntegrity();
+      }
+    });
+
+    /* Global Listeners & Boot */
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.card-dots-btn') && !e.target.closest('.dots-menu')) {
+        document.querySelectorAll('.dots-menu.open').forEach(el => el.classList.remove('open'));
+      }
+      if (!e.target.closest('#notifDropdown') && !e.target.closest('.icon-circle-btn')) {
+        const nd = document.getElementById('notifDropdown');
+        if (nd) nd.classList.remove('open');
+      }
+    });
+
+    (function initApp() {
+      applyTheme(safeStore.get('mw_theme') || 'light');
+      getAllMangas();
+      getComingSoonList();
+      updateNotifBadge();
+
+      const tTrack = document.getElementById('trendingTrack');
+      if (tTrack) {
+        tTrack.addEventListener('touchstart', () => { trendingPaused = true; }, { passive: true });
+        tTrack.addEventListener('touchend', () => { setTimeout(() => { trendingPaused = false; }, 1800); }, { passive: true });
+      }
+
+      const csTrack = document.getElementById('csTrack');
+      if (csTrack) {
+        csTrack.addEventListener('scroll', () => {
+          const w = csTrack.clientWidth || 1;
+          const idx = Math.round(csTrack.scrollLeft / w);
+          document.querySelectorAll('#csDots .dot-ind').forEach((d, i) => d.classList.toggle('active', i === idx));
+        }, { passive: true });
+      }
+
+      if (!enforceCurrentSessionIntegrity()) {
+        return;
+      }
+
+      if (isOwnerLoggedIn() || safeStore.get('mw_current_user') || safeStore.get('mw_guest') === 'true') {
+        showScreen('home', false);
+      } else {
+        setAuthMode('signup');
+        showScreen('auth', false, true);
+      }
+
+      /* Connect to Supabase in background if URL & Anon Key are configured */
+      initSupabaseConnection(true);
+    })();
+  </script>
+</body>
+</html>
